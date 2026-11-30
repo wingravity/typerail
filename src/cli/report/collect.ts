@@ -72,6 +72,7 @@ interface TypeScriptResult {
   readonly files: string[];
   readonly configs: string[];
   readonly browserFiles: Set<string>;
+  readonly ownErrors: number;
   readonly programs: Map<string, ts.Program>;
 }
 
@@ -181,6 +182,7 @@ function collectTypeScript(cwd: string, configPath: string, flags: ts.CompilerOp
     return err(`${name === "" ? configPath : name} and the projects it references include no files to check.`);
   }
   const findings = new Map<string, Finding>();
+  const ownErrors = new Set<string>();
   const files = new Set<string>();
   const browserFiles = new Set<string>();
   const programs = new Map<string, ts.Program>();
@@ -205,6 +207,9 @@ function collectTypeScript(cwd: string, configPath: string, flags: ts.CompilerOp
     for (const diagnostic of diagnostics) {
       const code = codes.get(diagnosticKey(diagnostic));
       if (diagnostic.file !== undefined && !diagnostic.file.fileName.endsWith(".json") && code === undefined) {
+        if (diagnostic.category === ts.DiagnosticCategory.Error) {
+          ownErrors.add(diagnosticKey(diagnostic));
+        }
         continue;
       }
       const found = diagnosticFinding(cwd, path, diagnostic, code);
@@ -224,6 +229,7 @@ function collectTypeScript(cwd: string, configPath: string, flags: ts.CompilerOp
     configs: configs.value.map((config) => config.path),
     browserFiles,
     programs,
+    ownErrors: ownErrors.size,
   });
 }
 
@@ -398,6 +404,14 @@ function inBrowser(finding: Finding, browserFiles: ReadonlySet<string>): Finding
   };
 }
 
+function ownErrorsWarning(count: number): string[] {
+  if (count === 0) {
+    return [];
+  }
+  const errors = count === 1 ? "1 type error" : `${String(count)} type errors`;
+  return [`the project's own tsconfig reports ${errors}, which typerail leaves to tsc. Run \`tsc --noEmit\` to see them.`];
+}
+
 export async function buildReport(options: AnalyzeOptions): AsyncResult<Report, string> {
   const { cwd } = options;
   const dependencies = await dependencyCheck(cwd);
@@ -431,6 +445,6 @@ export async function buildReport(options: AnalyzeOptions): AsyncResult<Report, 
       .filter((found) => found.rule !== "@typescript-eslint/unbound-method" || !isBoundIntlMethod(found, cwd, typescript.value.programs))
       .map((found) => inBrowser(found, typescript.value.browserFiles))
       .sort(compareFindings),
-    warnings: dependencies.value,
+    warnings: [...dependencies.value, ...ownErrorsWarning(typescript.value.ownErrors)],
   });
 }

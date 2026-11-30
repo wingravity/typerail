@@ -70,8 +70,9 @@ describe("buildReport", () => {
     assert.equal(loose.findings.find((f) => f.file === "compiler.ts" && f.code === "TR604")?.priority, 2);
   });
 
-  it("leaves compiler errors that the project's own tsconfig reports to the project", () => {
+  it("leaves compiler errors that the project's own tsconfig reports to the project, with a warning", () => {
     assert.deepEqual(full.findings.filter((f) => f.source === "typescript"), []);
+    assert.ok(full.warnings.some((warning) => /own tsconfig reports \d+ type errors/u.test(warning)), full.warnings.join("\n"));
   });
 
   it("applies typerail's compiler flags even when the project's tsconfig turns them off", async () => {

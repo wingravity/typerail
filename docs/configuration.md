@@ -6,7 +6,7 @@
 
 `typerail check` adds these flags to the project's own compiler options for its analysis. The project's `module`, `target`, `paths`, `lib` and `types` are kept. A flag the project turns off is still on for typerail.
 
-typerail reports only the compiler errors that its flags add to the project's own configuration. It compiles the project once more with the project's own options to tell them apart, and only when a flag is off in the project. Each added error carries the code of the flag that causes it. Errors that the project's own tsconfig reports are left to `tsc`, except errors in tsconfig files, which are reported as [TR001](gaps/TR001.md). In the text output, a flag with more than five errors is shown as one entry with the count and up to 20 locations. Each added error has the priority of the flag's gap, so errors from `exactOptionalPropertyTypes` are P3.
+typerail reports only the compiler errors that its flags add to the project's own configuration. It compiles the project once more with the project's own options to tell them apart, and only when a flag is off in the project. Each added error carries the code of the flag that causes it. Errors that the project's own tsconfig reports are left to `tsc`, except errors in tsconfig files, which are reported as [TR001](gaps/TR001.md). When there are such errors, `typerail check` prints a warning with their number, so a project that does not run `tsc` in CI still learns about them. In the text output, a flag with more than five errors is shown as one entry with the count and up to 20 locations. Each added error has the priority of the flag's gap, so errors from `exactOptionalPropertyTypes` are P3.
 
 | Flag | Code |
 |---|---|
