@@ -16,7 +16,7 @@ export const DEFAULT_TESTS = ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "
 const NODE_TEST_FUNCTIONS = ["describe", "suite", "it", "test", "before", "after", "beforeEach", "afterEach"];
 
 export const ESCAPE_HATCH_RULES: FlatConfig.Rules = {
-  "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "never" }],
+  "@typescript-eslint/no-unsafe-type-assertion": "error",
   "@typescript-eslint/no-non-null-assertion": "error",
   "@typescript-eslint/no-explicit-any": "error",
   "@typescript-eslint/ban-ts-comment": [
@@ -87,7 +87,7 @@ export const STANDARD_LIBRARY_RULES: FlatConfig.Rules = {
 };
 
 export const RELAXED_IN_TESTS = [
-  "@typescript-eslint/consistent-type-assertions",
+  "@typescript-eslint/no-unsafe-type-assertion",
   "@typescript-eslint/no-non-null-assertion",
   "typerail/no-definite-assignment",
   "typerail/no-type-predicate",

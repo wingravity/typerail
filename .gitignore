@@ -2,3 +2,5 @@ node_modules
 dist
 *.tsbuildinfo
 SPEC.md
+
+!/test/fixtures/rules/node_modules/

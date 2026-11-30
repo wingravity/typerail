@@ -35,7 +35,7 @@ The code tells the compiler a fact that nothing verifies.
 
 | Code | Gap | Priority | Checked by |
 |---|---|---|---|
-| [TR201](TR201.md) | Type assertion | P1 | `@typescript-eslint/consistent-type-assertions` |
+| [TR201](TR201.md) | Type assertion | P1 | `@typescript-eslint/no-unsafe-type-assertion` |
 | [TR202](TR202.md) | Explicit any | P1 | `@typescript-eslint/no-explicit-any` |
 | [TR203](TR203.md) | Compiler directive comment | P1 | `@typescript-eslint/ban-ts-comment` |
 | [TR204](TR204.md) | Non-null assertion | P2 | `@typescript-eslint/no-non-null-assertion` |

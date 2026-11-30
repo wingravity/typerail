@@ -1,4 +1,4 @@
-export const asserted = (x: unknown): string => x as string; // @expect @typescript-eslint/consistent-type-assertions
+export const asserted = (x: unknown): string => x as string; // @expect @typescript-eslint/no-unsafe-type-assertion
 export const nonNull = (x: string | undefined): string => x!; // @expect @typescript-eslint/no-non-null-assertion
 export const anyParam = (x: any): string => String(x); // @expect @typescript-eslint/no-explicit-any
 
@@ -6,6 +6,8 @@ export const anyParam = (x: any): string => String(x); // @expect @typescript-es
 export const wrong: number = "x";
 
 export const tuple = [1, 2] as const;
+export const widened = (x: string): unknown => x as unknown;
+export const doubled = (x: number): string => x as unknown as string; // @expect @typescript-eslint/no-unsafe-type-assertion
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- @expect inline-config
 export const stillReported = (x: any): string => String(x); // @expect @typescript-eslint/no-explicit-any

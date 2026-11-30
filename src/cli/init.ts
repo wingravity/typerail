@@ -56,6 +56,8 @@ This project uses [typerail](https://github.com/wingravity/typerail), which repo
 - Await or return every promise, or handle its rejection with \`.catch\`.
 - Type parameters that only read an array or object as readonly (\`readonly T[]\`, \`Readonly<T>\`, \`ReadonlySet<T>\`).
 - typerail uses its own compiler flags and rules. \`// eslint-disable\` comments and changes to \`tsconfig.json\` or \`eslint.config.js\` do not affect it. Do not edit \`${BASELINE_FILE}\` or run \`typerail check --update-baseline\` to make the check pass.
+- When a compiler flag is off in the project's tsconfig, \`typerail check\` shows the errors it would report as one entry, such as "\`noUncheckedIndexedAccess\` is off: 3 places", followed by the locations. Fix those locations; \`--format json\` lists all of them when there are more than 20.
+- Findings recorded in \`${BASELINE_FILE}\` existed before your change. Leave them unless the task is to fix them.
 - Run \`npx typerail report --next 20\` for the highest-priority findings, each with a fix instruction.
 - Every finding has a code such as TR101. Its explanation and fix are in \`node_modules/${PACKAGE_NAME}/docs/gaps/\`.
 ${AGENTS_END}`;

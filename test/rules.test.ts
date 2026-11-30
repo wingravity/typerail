@@ -60,9 +60,12 @@ typed.run("no-mutable-array-widening", noMutableArrayWidening, {
     `${animals} export const d = first(dogs);`,
     `${animals} export const names: string[] = dogs.map((d) => d.name);`,
     `${animals} export const anything: unknown[] = dogs;`,
+    `${animals} export const cast = dogs as readonly Animal[];`,
+    `import { names } from "fake-orm"; ${animals} export const listed = names(dogs as { name: string }[]);`,
     `type Seconds = number & { readonly __brand: "Seconds" }; declare const rows: { seconds: Seconds }[]; export const plain: { seconds: number }[] = rows;`,
   ],
   invalid: [
+    { code: `${animals} export const cast = dogs as Animal[];`, errors: [{ messageId: "widened" }] },
     { code: `${animals} export const a: Animal[] = dogs;`, errors: [{ messageId: "widened" }] },
     { code: `${animals} let a: Animal[] = []; a = dogs; export { a };`, errors: [{ messageId: "widened" }] },
     { code: `${animals} addAnimal(dogs);`, errors: [{ messageId: "widened" }] },
@@ -168,9 +171,17 @@ typed.run("no-tuple-mutation", noTupleMutation, {
 });
 
 typed.run("no-definite-assignment", noDefiniteAssignment, {
-  valid: [`export class A { value: number | undefined; }`, `export class A { value = 1; }`],
+  valid: [
+    `export class A { value: number | undefined; }`,
+    `export class A { value = 1; }`,
+    `import { Column } from "fake-orm"; export class A { @Column() value!: number; }`,
+  ],
   invalid: [
     { code: `export class A { value!: number; }`, errors: [{ messageId: "definite" }] },
+    {
+      code: `function Column(): (value: undefined, context: ClassFieldDecoratorContext) => void { return () => undefined; } export class A { @Column() value!: number; }`,
+      errors: [{ messageId: "definite" }],
+    },
     { code: `let value!: number; export { value };`, errors: [{ messageId: "definite" }] },
   ],
 });

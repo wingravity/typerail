@@ -54,8 +54,20 @@ describe("buildReport", () => {
   });
 
   it("ignores eslint-disable comments", () => {
-    assert.ok(full.findings.some((f) => f.file === "lying.ts" && f.line === 11 && f.rule === "@typescript-eslint/no-explicit-any"));
+    assert.ok(full.findings.some((f) => f.file === "lying.ts" && f.line === 13 && f.rule === "@typescript-eslint/no-explicit-any"));
     assert.ok(!full.findings.some((f) => f.rule === "inline-disable"));
+  });
+
+  it("reports each any value once per file, where it first becomes unsafe", () => {
+    const untyped = full.findings.filter((f) => f.file === "untyped.ts" && f.code === "TR301");
+    assert.equal(untyped.length, 1);
+    assert.equal(untyped[0]?.line, 2);
+    assert.match(untyped[0]?.message ?? "", /5 unsafe uses/u);
+  });
+
+  it("gives compiler errors caused by a flag the priority of its gap", async () => {
+    const loose = await report("tsconfig.loose.json");
+    assert.equal(loose.findings.find((f) => f.file === "compiler.ts" && f.code === "TR604")?.priority, 2);
   });
 
   it("leaves compiler errors that the project's own tsconfig reports to the project", () => {

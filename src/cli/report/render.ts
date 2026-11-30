@@ -153,7 +153,8 @@ function ownMessage(finding: Finding): string | undefined {
 }
 
 const LISTED_PER_FLAG = 5;
-const EXAMPLES = 3;
+const LOCATIONS = 20;
+const MESSAGE_LENGTH = 160;
 
 export interface FlagGroup {
   readonly code: string;
@@ -195,13 +196,21 @@ export function representative(entry: Entry): Finding | undefined {
   return isGroup(entry) ? [...entry.findings].sort((a, b) => a.priority - b.priority)[0] : entry;
 }
 
+function shortMessage(finding: Finding): string {
+  const text = oneLine(finding.message);
+  return text.length > MESSAGE_LENGTH ? `${text.slice(0, MESSAGE_LENGTH - 3)}...` : text;
+}
+
 function renderGroup(group: FlagGroup, index: number): string[] {
   const first = representative(group);
   const files = new Set(group.findings.map((f) => f.file)).size;
-  const examples = group.findings.slice(0, EXAMPLES).map(location).join(", ");
+  const listed = group.findings.slice(0, LOCATIONS);
+  const rest = group.findings.length - listed.length;
   return [
     `${String(index + 1)}. [P${String(first?.priority ?? 2)}] ${group.code} \`${group.flag}\` is off: ${String(group.findings.length)} places in ${String(files)} ${files === 1 ? "file" : "files"}`,
-    `   The project's tsconfig does not enable \`${group.flag}\`, so its own compiler accepts these. First: ${examples}. Run with --format json to list all.`,
+    `   The project's tsconfig does not enable \`${group.flag}\`, so its own compiler accepts these.`,
+    ...listed.map((f) => `   - ${location(f)} ${shortMessage(f)}`),
+    ...(rest > 0 ? [`   - and ${String(rest)} more. Run with --format json to list all.`] : []),
     `   Fix: ${gapByCode(group.code)?.fix ?? ""}`,
     `   Docs: ${docsUrl(group.code)}`,
   ];

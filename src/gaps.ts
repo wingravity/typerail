@@ -108,7 +108,7 @@ export const GAPS: readonly Gap[] = [
     priority: 1,
     why: "`as` tells the compiler to trust a type without checking the value.",
     fix: "Narrow the value with checks (`typeof`, `in`, `Array.isArray`) or validate it with a schema.",
-    rules: ["@typescript-eslint/consistent-type-assertions"],
+    rules: ["@typescript-eslint/no-unsafe-type-assertion"],
     proof: "throws",
   },
   {

@@ -318,6 +318,6 @@ describe("typerail binary", () => {
     assert.ok(!run.stdout.includes("index.ts:1:"), run.stdout);
     assert.ok(run.stdout.includes("TR606 index.ts:2:"), run.stdout);
     assert.equal(run.stdout.match(/index\.ts:5:/gu)?.length, 1, run.stdout);
-    assert.ok(run.stdout.includes("TR201 index.ts:5:"), run.stdout);
+    assert.ok(run.stdout.includes("TR303 index.ts:5:"), run.stdout);
   });
 });

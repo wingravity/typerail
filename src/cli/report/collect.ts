@@ -9,6 +9,8 @@ import { readTextFile } from "../../internal/fs.ts";
 import { DEFAULT_FILES, DEFAULT_TESTS, RELAXED_IN_TESTS, typerailRules } from "../../eslint/index.ts";
 import { compatiblePlugin } from "../../eslint/plugin.ts";
 import { asRecord, parseJsonc } from "../jsonc.ts";
+import { gapByCode } from "../../gaps.ts";
+import { onePerAnySource } from "./any-sources.ts";
 import { diagnosticKey, flagDiagnostics } from "./attribute.ts";
 import { classifyEslint, classifyTypeScript, UNPARSED_FILE, type Classification, type Priority } from "./classify.ts";
 
@@ -18,6 +20,8 @@ export interface Finding {
   readonly file: string;
   readonly line: number;
   readonly column: number;
+  readonly endLine?: number | undefined;
+  readonly endColumn?: number | undefined;
   readonly message: string;
   readonly test: boolean;
   readonly priority: Priority;
@@ -139,7 +143,8 @@ const ASSET_IMPORT = /\.(?:css|scss|sass|less|styl|pcss|svg|png|jpe?g|gif|webp|a
 const MISSING_SIDE_EFFECT_IMPORT = 2882;
 
 function withFlagCode(classification: Classification, flagCode: string | undefined): Classification {
-  return classification.code === undefined && flagCode !== undefined ? { ...classification, code: flagCode } : classification;
+  const gap = classification.code === undefined && flagCode !== undefined ? gapByCode(flagCode) : undefined;
+  return gap === undefined ? classification : { ...classification, code: gap.code, priority: gap.priority };
 }
 
 function diagnosticFinding(cwd: string, configPath: string, diagnostic: ts.Diagnostic, flagCode?: string): Finding | undefined {
@@ -269,7 +274,7 @@ async function collectEslint(cwd: string, configs: readonly string[], files: rea
     results.value.flatMap((result) =>
       result.messages.flatMap((message) => {
         const fatal = message.fatal === true;
-        if ((message.ruleId === null && !fatal) || message.messageId === "unsafeEnumAssertion") {
+        if (message.ruleId === null && !fatal) {
           return [];
         }
         return [
@@ -280,6 +285,8 @@ async function collectEslint(cwd: string, configs: readonly string[], files: rea
               file: relative(cwd, result.filePath),
               line: message.line,
               column: message.column,
+              endLine: message.endLine,
+              endColumn: message.endColumn,
               message: message.message,
             },
             message.ruleId === null ? UNPARSED_FILE : classifyEslint(message.ruleId),
@@ -420,7 +427,7 @@ export async function buildReport(options: AnalyzeOptions): AsyncResult<Report, 
   return ok({
     generatedAt: new Date().toISOString(),
     project: cwd,
-    findings: [...typescript.value.findings, ...eslint.value]
+    findings: onePerAnySource([...typescript.value.findings, ...eslint.value], cwd, typescript.value.programs)
       .filter((found) => found.rule !== "@typescript-eslint/unbound-method" || !isBoundIntlMethod(found, cwd, typescript.value.programs))
       .map((found) => inBrowser(found, typescript.value.browserFiles))
       .sort(compareFindings),
