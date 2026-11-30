@@ -38,10 +38,17 @@
 | `@typescript-eslint/no-misused-spread`, `typerail/no-structured-clone-instance` | [TR304](gaps/TR304.md) |
 | `@typescript-eslint/no-array-delete` | [TR305](gaps/TR305.md) |
 | `@typescript-eslint/no-unsafe-declaration-merging` | [TR306](gaps/TR306.md) |
+| `@typescript-eslint/use-unknown-in-catch-callback-variable` | [TR312](gaps/TR312.md) |
 | `@typescript-eslint/unbound-method` | [TR403](gaps/TR403.md) |
 | `@typescript-eslint/switch-exhaustiveness-check` | [TR404](gaps/TR404.md) |
 | `@typescript-eslint/no-floating-promises` | [TR501](gaps/TR501.md) |
 | `@typescript-eslint/no-misused-promises`, except in JSX attributes | [TR502](gaps/TR502.md) |
+| `typerail/no-callback-reference-extra-arguments` | [TR701](gaps/TR701.md) |
+| `@typescript-eslint/require-array-sort-compare`, except on string arrays | [TR801](gaps/TR801.md) |
+| `@typescript-eslint/no-base-to-string` | [TR802](gaps/TR802.md) |
+| `typerail/no-undefined-json-stringify` | [TR803](gaps/TR803.md) |
+| `typerail/no-sparse-array` | [TR804](gaps/TR804.md) |
+| `typerail/no-reduce-without-initial-value` | [TR805](gaps/TR805.md) |
 
 The two rules marked with a typescript-eslint version are enabled only when the installed version has them.
 

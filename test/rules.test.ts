@@ -1,15 +1,19 @@
 import { after, describe, it } from "node:test";
 import { resolve } from "node:path";
 import { RuleTester } from "@typescript-eslint/rule-tester";
+import { noCallbackReferenceExtraArguments } from "../src/eslint/rules/no-callback-reference-extra-arguments.ts";
 import { noDefiniteAssignment } from "../src/eslint/rules/no-definite-assignment.ts";
 import { noMethodBivariance } from "../src/eslint/rules/no-method-bivariance.ts";
 import { noMutableArrayWidening } from "../src/eslint/rules/no-mutable-array-widening.ts";
 import { noMutablePropertyWidening } from "../src/eslint/rules/no-mutable-property-widening.ts";
 import { noOverloadSignature } from "../src/eslint/rules/no-overload-signature.ts";
+import { noReduceWithoutInitialValue } from "../src/eslint/rules/no-reduce-without-initial-value.ts";
 import { noReturnTypeArgument } from "../src/eslint/rules/no-return-type-argument.ts";
+import { noSparseArray } from "../src/eslint/rules/no-sparse-array.ts";
 import { noStructuredCloneInstance } from "../src/eslint/rules/no-structured-clone-instance.ts";
 import { noTupleMutation } from "../src/eslint/rules/no-tuple-mutation.ts";
 import { noTypePredicate } from "../src/eslint/rules/no-type-predicate.ts";
+import { noUndefinedJsonStringify } from "../src/eslint/rules/no-undefined-json-stringify.ts";
 
 RuleTester.afterAll = after;
 RuleTester.describe = (text, method) => {
@@ -255,5 +259,68 @@ typed.run("no-structured-clone-instance", noStructuredCloneInstance, {
   invalid: [
     { code: `class Session { greet(): string { return "hi"; } } export const copy = structuredClone(new Session());`, errors: [{ messageId: "instance" }] },
     { code: `class Session { get id(): number { return 1; } } declare const s: Session; export const copy = globalThis.structuredClone(s);`, errors: [{ messageId: "instance" }] },
+  ],
+});
+
+
+typed.run("no-callback-reference-extra-arguments", noCallbackReferenceExtraArguments, {
+  valid: [
+    `export const numbers = ["1", "2"].map(Number);`,
+    `export const flags = [0, 1].filter(Boolean);`,
+    `export const parsed = ["1", "2"].map((value) => parseInt(value, 10));`,
+    `function double(value: number): number { return value * 2; } export const doubled = [1, 2].map(double);`,
+    `function log(...values: unknown[]): void { void values; } [1, 2].forEach(log);`,
+    `function pad(text: string, width = 4): string { return text.padStart(width); } export const padded = pad("7");`,
+    `declare function run(callback: (value: number) => number): void; function round(value: number, digits = 0): number { return value + digits; } run(round);`,
+    `declare function trace<F extends (...args: never[]) => unknown>(fn: F): F; function present(value: number, options?: number): number { return value + (options ?? 0); } export const traced = trace(present);`,
+    `declare function apply(command: (state: number, dispatch?: number) => boolean): void; function split(state: number, dispatch?: number): boolean { return state === dispatch; } apply(split);`,
+    `declare function hook(callback: (instance: number, options: number) => void): void; function invalidate(instance: number, options?: number): void { void instance; void options; } hook(invalidate);`,
+  ],
+  invalid: [
+    { code: `export const numbers = ["1", "2"].map(parseInt);`, errors: [{ messageId: "extra" }] },
+    { code: `function round(value: number, digits = 0): number { return value + digits; } export const rounded = [1.5].map(round);`, errors: [{ messageId: "extra" }] },
+    { code: `const format = { pad(text: string, width?: number): string { return text.padStart(width ?? 4); } }; export const padded = ["7"].map(format.pad);`, errors: [{ messageId: "extra" }] },
+  ],
+});
+
+typed.run("no-undefined-json-stringify", noUndefinedJsonStringify, {
+  valid: [
+    `export const text = JSON.stringify({ a: 1 });`,
+    `declare const value: unknown; export const text = JSON.stringify(value);`,
+    `declare const value: string | null; export const text = JSON.stringify(value);`,
+    `declare const value: { a?: number }; export const text = JSON.stringify(value);`,
+  ],
+  invalid: [
+    { code: `declare const value: string | undefined; export const text = JSON.stringify(value);`, errors: [{ messageId: "undefined" }] },
+    { code: `declare const handler: () => void; export const text = JSON.stringify(handler);`, errors: [{ messageId: "undefined" }] },
+    { code: `declare const key: symbol; export const text = JSON.stringify(key);`, errors: [{ messageId: "undefined" }] },
+  ],
+});
+
+typed.run("no-sparse-array", noSparseArray, {
+  valid: [
+    `export const zeros = new Array<number>(3).fill(0);`,
+    `export const indexes = [...Array(3).keys()];`,
+    `export const list = Array.from({ length: 3 }, (_, index) => index);`,
+    `export const pair = new Array<string>("a", "b");`,
+    `export const single = Array<string>("a");`,
+    `export const empty = new Array<number>();`,
+  ],
+  invalid: [
+    { code: `export const names = new Array<string>(3);`, errors: [{ messageId: "sparse" }] },
+    { code: `declare const size: number; export const slots = Array<number>(size).map((_, index) => index);`, errors: [{ messageId: "sparse" }] },
+  ],
+});
+
+typed.run("no-reduce-without-initial-value", noReduceWithoutInitialValue, {
+  valid: [
+    `declare const scores: number[]; export const total = scores.reduce((sum, score) => sum + score, 0);`,
+    `declare const scores: [number, ...number[]]; export const best = scores.reduce((a, b) => Math.max(a, b));`,
+    `declare const pair: [number, number]; export const best = pair.reduce((a, b) => Math.max(a, b));`,
+  ],
+  invalid: [
+    { code: `declare const scores: number[]; export const best = scores.reduce((a, b) => Math.max(a, b));`, errors: [{ messageId: "initial" }] },
+    { code: `declare const words: readonly string[]; export const last = words.reduceRight((a, b) => a + b);`, errors: [{ messageId: "initial" }] },
+    { code: `declare const scores: number[] | undefined; export const best = scores?.reduce((a, b) => a + b);`, errors: [{ messageId: "initial" }] },
   ],
 });

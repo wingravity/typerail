@@ -29,7 +29,7 @@ typerail does not check style. Throwing or returning errors, loop forms, equalit
 
 ## Gap codes
 
-Every gap has a code, such as TR101 for mutable array covariance, and a page that explains it: an example, why TypeScript allows it, how typerail detects it and how to fix it. [The catalog](docs/gaps/README.md) lists 36 codes, including gaps typerail documents but cannot check yet.
+Every gap has a code, such as TR101 for mutable array covariance, and a page that explains it: an example, why TypeScript allows it, how typerail detects it and how to fix it. [The catalog](docs/gaps/README.md) lists 53 codes, including gaps typerail documents but cannot check yet.
 
 Each example is a test. The test suite compiles every example with TypeScript and runs it, so the catalog stays true: when a TypeScript release fixes a gap, the test names the code.
 

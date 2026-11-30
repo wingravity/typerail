@@ -75,6 +75,16 @@ export const RUNTIME_HOLE_RULES: FlatConfig.Rules = {
   "@typescript-eslint/no-array-delete": "error",
   "@typescript-eslint/no-unsafe-declaration-merging": "error",
   "typerail/no-structured-clone-instance": "error",
+  "@typescript-eslint/use-unknown-in-catch-callback-variable": "error",
+  "typerail/no-callback-reference-extra-arguments": "error",
+};
+
+export const STANDARD_LIBRARY_RULES: FlatConfig.Rules = {
+  "@typescript-eslint/require-array-sort-compare": ["error", { ignoreStringArrays: true }],
+  "@typescript-eslint/no-base-to-string": "error",
+  "typerail/no-undefined-json-stringify": "error",
+  "typerail/no-sparse-array": "error",
+  "typerail/no-reduce-without-initial-value": "error",
 };
 
 export const RELAXED_IN_TESTS = [
@@ -93,6 +103,7 @@ export function typerailRules(): FlatConfig.Rules {
     ...UNSAFE_ANY_RULES,
     ...VARIANCE_RULES,
     ...RUNTIME_HOLE_RULES,
+    ...STANDARD_LIBRARY_RULES,
     ...availableNewerRules(),
   };
 }
