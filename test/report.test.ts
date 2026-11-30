@@ -47,7 +47,6 @@ describe("buildReport", () => {
 
   it("collects compiler and lint findings with priorities and fixes", () => {
     const find = (file: string, rule: string) => full.findings.find((f) => f.file === file && f.rule === rule);
-    assert.equal(find("compiler.ts", "TS2322")?.priority, 2);
     assert.equal(find("correctness.ts", "@typescript-eslint/no-floating-promises")?.priority, 0);
     assert.equal(find("correctness.ts", "typerail/no-mutable-array-widening")?.priority, 1);
     assert.equal(find("correctness.ts", "@typescript-eslint/unbound-method")?.priority, 2);
@@ -59,9 +58,23 @@ describe("buildReport", () => {
     assert.ok(!full.findings.some((f) => f.rule === "inline-disable"));
   });
 
+  it("leaves compiler errors that the project's own tsconfig reports to the project", () => {
+    assert.deepEqual(full.findings.filter((f) => f.source === "typescript"), []);
+  });
+
   it("applies typerail's compiler flags even when the project's tsconfig turns them off", async () => {
     const weakened = await report("tsconfig.weak.json");
-    assert.ok(weakened.findings.some((f) => f.file === "compiler.ts" && f.rule === "TS2322"));
+    const first = weakened.findings.find((f) => f.file === "compiler.ts" && f.rule === "TS2322");
+    assert.equal(first?.code, "TR602");
+    assert.equal(first.priority, 2);
+  });
+
+  it("attributes each compiler error to the flag the project turns off", async () => {
+    const loose = await report("tsconfig.loose.json");
+    const code = (rule: string) => loose.findings.find((f) => f.file === "compiler.ts" && f.rule === rule)?.code;
+    assert.equal(code("TS2322"), "TR602");
+    assert.equal(code("TS18046"), "TR604");
+    assert.ok(loose.findings.filter((f) => f.source === "typescript").every((f) => f.code !== undefined));
   });
 
   it("reports nothing for style choices such as throw, loops and loose equality", () => {

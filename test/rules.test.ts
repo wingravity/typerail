@@ -7,12 +7,12 @@ import { noMethodBivariance } from "../src/eslint/rules/no-method-bivariance.ts"
 import { noMutableArrayWidening } from "../src/eslint/rules/no-mutable-array-widening.ts";
 import { noMutablePropertyWidening } from "../src/eslint/rules/no-mutable-property-widening.ts";
 import { noOverloadSignature } from "../src/eslint/rules/no-overload-signature.ts";
-import { noReduceWithoutInitialValue } from "../src/eslint/rules/no-reduce-without-initial-value.ts";
 import { noReturnTypeArgument } from "../src/eslint/rules/no-return-type-argument.ts";
 import { noSparseArray } from "../src/eslint/rules/no-sparse-array.ts";
 import { noStructuredCloneInstance } from "../src/eslint/rules/no-structured-clone-instance.ts";
 import { noTupleMutation } from "../src/eslint/rules/no-tuple-mutation.ts";
 import { noTypePredicate } from "../src/eslint/rules/no-type-predicate.ts";
+import { noTypedRejectionReason } from "../src/eslint/rules/no-typed-rejection-reason.ts";
 import { noUndefinedJsonStringify } from "../src/eslint/rules/no-undefined-json-stringify.ts";
 
 RuleTester.afterAll = after;
@@ -285,15 +285,18 @@ typed.run("no-callback-reference-extra-arguments", noCallbackReferenceExtraArgum
 
 typed.run("no-undefined-json-stringify", noUndefinedJsonStringify, {
   valid: [
-    `export const text = JSON.stringify({ a: 1 });`,
-    `declare const value: unknown; export const text = JSON.stringify(value);`,
-    `declare const value: string | null; export const text = JSON.stringify(value);`,
-    `declare const value: { a?: number }; export const text = JSON.stringify(value);`,
+    `export const text = JSON.stringify({ a: 1 }).length;`,
+    `declare const value: unknown; export const text = JSON.stringify(value).length;`,
+    `declare const value: string | undefined; export const label = \`key:\${JSON.stringify(value)}\`;`,
+    `declare const value: string | undefined; console.log(JSON.stringify(value));`,
+    `declare const value: string | undefined; export const text = JSON.stringify(value);`,
+    `declare const value: string | undefined; export const size = JSON.stringify(value)?.length;`,
+    `declare const value: string | undefined; declare function save(text: string | undefined): void; save(JSON.stringify(value));`,
   ],
   invalid: [
-    { code: `declare const value: string | undefined; export const text = JSON.stringify(value);`, errors: [{ messageId: "undefined" }] },
-    { code: `declare const handler: () => void; export const text = JSON.stringify(handler);`, errors: [{ messageId: "undefined" }] },
-    { code: `declare const key: symbol; export const text = JSON.stringify(key);`, errors: [{ messageId: "undefined" }] },
+    { code: `declare const value: string | undefined; export const size = JSON.stringify(value).length;`, errors: [{ messageId: "undefined" }] },
+    { code: `declare const handler: () => void; declare function hash(text: string): string; export const digest = hash(JSON.stringify(handler));`, errors: [{ messageId: "undefined" }] },
+    { code: `declare const key: symbol; export function serialize(): string { return JSON.stringify(key); }`, errors: [{ messageId: "undefined" }] },
   ],
 });
 
@@ -302,25 +305,28 @@ typed.run("no-sparse-array", noSparseArray, {
     `export const zeros = new Array<number>(3).fill(0);`,
     `export const indexes = [...Array(3).keys()];`,
     `export const list = Array.from({ length: 3 }, (_, index) => index);`,
-    `export const pair = new Array<string>("a", "b");`,
-    `export const single = Array<string>("a");`,
-    `export const empty = new Array<number>();`,
+    `export const pair = new Array<string>("a", "b").map((s) => s);`,
+    `export const slots = new Array<string>(3);`,
+    `declare const size: number; const copy = new Array<number>(size); for (let i = 0; i < size; i++) copy[i] = i; export { copy };`,
   ],
   invalid: [
-    { code: `export const names = new Array<string>(3);`, errors: [{ messageId: "sparse" }] },
     { code: `declare const size: number; export const slots = Array<number>(size).map((_, index) => index);`, errors: [{ messageId: "sparse" }] },
+    { code: `export function initials(): string { let out = ""; for (const name of new Array<string>(2)) out += name.charAt(0); return out; }`, errors: [{ messageId: "sparse" }] },
+    { code: `export const copy = [...new Array<string>(2)];`, errors: [{ messageId: "sparse" }] },
   ],
 });
 
-typed.run("no-reduce-without-initial-value", noReduceWithoutInitialValue, {
+typed.run("no-typed-rejection-reason", noTypedRejectionReason, {
   valid: [
-    `declare const scores: number[]; export const total = scores.reduce((sum, score) => sum + score, 0);`,
-    `declare const scores: [number, ...number[]]; export const best = scores.reduce((a, b) => Math.max(a, b));`,
-    `declare const pair: [number, number]; export const best = pair.reduce((a, b) => Math.max(a, b));`,
+    `declare const task: Promise<string>; export const a = task.catch((error: unknown) => String(error));`,
+    `declare const task: Promise<string>; export const a = task.catch(() => "");`,
+    `declare const task: Promise<string>; export const a = task.then((value: string) => value);`,
+    `declare const task: Promise<string>; export const a = task.then((value) => value, (error: unknown) => String(error));`,
+    `declare const parser: { catch(handler: (error: Error) => void): void }; parser.catch((error: Error) => { void error; });`,
   ],
   invalid: [
-    { code: `declare const scores: number[]; export const best = scores.reduce((a, b) => Math.max(a, b));`, errors: [{ messageId: "initial" }] },
-    { code: `declare const words: readonly string[]; export const last = words.reduceRight((a, b) => a + b);`, errors: [{ messageId: "initial" }] },
-    { code: `declare const scores: number[] | undefined; export const best = scores?.reduce((a, b) => a + b);`, errors: [{ messageId: "initial" }] },
+    { code: `declare const task: Promise<string>; export const a = task.catch((error: Error) => error.message);`, errors: [{ messageId: "typed" }] },
+    { code: `declare const task: Promise<string>; export const a = task.then((value) => value, (error: Error) => error.message);`, errors: [{ messageId: "typed" }] },
   ],
 });
+

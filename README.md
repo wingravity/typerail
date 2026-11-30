@@ -63,7 +63,7 @@ npx typerail check --format json
 npx typerail check --update-baseline    # record current findings, see below
 ```
 
-The project's own compiler options are kept, such as `module`, `target`, `paths` and `lib`. typerail adds `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and the other flags in [the catalog](docs/gaps/README.md#compiler-flags) on top, for its own analysis only.
+The project's own compiler options are kept, such as `module`, `target`, `paths` and `lib`. typerail adds `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and the other flags in [the catalog](docs/gaps/README.md#compiler-flags) on top, for its own analysis only. typerail complements the project's own compiler: it reports only the compiler errors that these flags add, each with the code of the flag that causes it, and leaves errors the project's own tsconfig already reports to `tsc`. When a flag adds more than five errors, the output shows them as one entry with the count and the first locations; `--format json` and the baseline keep every location.
 
 ### Existing codebases
 

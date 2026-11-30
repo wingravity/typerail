@@ -5,12 +5,12 @@ import { noMethodBivariance } from "./rules/no-method-bivariance.ts";
 import { noMutableArrayWidening } from "./rules/no-mutable-array-widening.ts";
 import { noMutablePropertyWidening } from "./rules/no-mutable-property-widening.ts";
 import { noOverloadSignature } from "./rules/no-overload-signature.ts";
-import { noReduceWithoutInitialValue } from "./rules/no-reduce-without-initial-value.ts";
 import { noReturnTypeArgument } from "./rules/no-return-type-argument.ts";
 import { noSparseArray } from "./rules/no-sparse-array.ts";
 import { noStructuredCloneInstance } from "./rules/no-structured-clone-instance.ts";
 import { noTupleMutation } from "./rules/no-tuple-mutation.ts";
 import { noTypePredicate } from "./rules/no-type-predicate.ts";
+import { noTypedRejectionReason } from "./rules/no-typed-rejection-reason.ts";
 import { noUndefinedJsonStringify } from "./rules/no-undefined-json-stringify.ts";
 
 export const plugin = {
@@ -28,7 +28,7 @@ export const plugin = {
     "no-callback-reference-extra-arguments": noCallbackReferenceExtraArguments,
     "no-undefined-json-stringify": noUndefinedJsonStringify,
     "no-sparse-array": noSparseArray,
-    "no-reduce-without-initial-value": noReduceWithoutInitialValue,
+    "no-typed-rejection-reason": noTypedRejectionReason,
   },
 };
 

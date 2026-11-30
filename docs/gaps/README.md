@@ -62,7 +62,7 @@ A value enters the program, or is copied, with a type that does not match it.
 | [TR309](TR309.md) | Spread overwritten by an undeclared property | P2 | *not checked yet* |
 | [TR310](TR310.md) | Object.values on an object type | P2 | *not checked yet* |
 | [TR311](TR311.md) | Property kept by a narrower type | P1 | *not checked yet* |
-| [TR312](TR312.md) | Promise rejection reason given a type | P2 | `@typescript-eslint/use-unknown-in-catch-callback-variable` |
+| [TR312](TR312.md) | Promise rejection reason given a type | P2 | `typerail/no-typed-rejection-reason` |
 
 ## Control flow
 
@@ -119,7 +119,7 @@ The standard library's declarations are simpler than what the functions do at ru
 | [TR802](TR802.md) | Object converted to a string | P1 | `@typescript-eslint/no-base-to-string` |
 | [TR803](TR803.md) | JSON.stringify that returns undefined | P2 | `typerail/no-undefined-json-stringify` |
 | [TR804](TR804.md) | Array of empty slots | P2 | `typerail/no-sparse-array` |
-| [TR805](TR805.md) | reduce without an initial value | P2 | `typerail/no-reduce-without-initial-value` |
+| [TR805](TR805.md) | reduce without an initial value | P2 | *not checked yet* |
 | [TR806](TR806.md) | Prototype key read from a plain-object record | P1 | *not checked yet* |
 
 ## Priorities

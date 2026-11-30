@@ -294,7 +294,7 @@ export const GAPS: readonly Gap[] = [
     priority: 2,
     why: "A `.catch` or `.then` rejection callback can declare its parameter as `Error`, although a promise can reject with any value.",
     fix: "Declare the parameter as `unknown` and narrow it, for example with `instanceof Error`.",
-    rules: ["@typescript-eslint/use-unknown-in-catch-callback-variable"],
+    rules: ["typerail/no-typed-rejection-reason"],
     proof: "throws",
   },
   {
@@ -499,7 +499,7 @@ export const GAPS: readonly Gap[] = [
     priority: 2,
     why: "`reduce` without an initial value throws a TypeError on an empty array, and an array type does not say whether it is empty.",
     fix: "Pass an initial value as the second argument.",
-    rules: ["typerail/no-reduce-without-initial-value"],
+    rules: [],
     proof: "throws",
   },
   {

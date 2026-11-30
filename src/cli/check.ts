@@ -2,7 +2,7 @@ import { parseArgs } from "node:util";
 import { safeJsonStringify } from "../internal/json.ts";
 import { applyBaseline, BASELINE_FILE, readBaseline, writeBaseline } from "./baseline.ts";
 import { buildReport } from "./report/collect.ts";
-import { countsByPriority, findingsCount, renderFindings } from "./report/render.ts";
+import { countsByPriority, findingsCount, groupByFlag, renderEntries, representative } from "./report/render.ts";
 
 export const CHECK_USAGE = `Usage: typerail check [options]
 
@@ -80,8 +80,10 @@ export async function runCheck(args: readonly string[]): Promise<number> {
   if (result.fresh.length === 0) {
     console.log(`typerail check: no findings.${inBaseline}`);
   } else {
-    console.log(`typerail check: ${findingsCount(result.fresh.length)} (${countsByPriority(result.fresh)}).${inBaseline}\n`);
-    console.log(renderFindings(result.fresh).join("\n"));
+    const entries = groupByFlag(result.fresh);
+    const shown = entries.flatMap((entry) => representative(entry) ?? []);
+    console.log(`typerail check: ${findingsCount(entries.length)} (${countsByPriority(shown)}).${inBaseline}\n`);
+    console.log(renderEntries(entries).join("\n"));
   }
   if (result.fixed > 0) {
     console.log(

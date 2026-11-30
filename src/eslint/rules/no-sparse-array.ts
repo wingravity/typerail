@@ -6,16 +6,22 @@ import { isFromDefaultLibrary, typedContext } from "./slots.ts";
 
 type MessageId = "sparse";
 
-const FILLING_METHODS = new Set(["fill", "keys"]);
+const SKIPPING_METHODS = new Set(["map", "forEach", "filter", "flatMap", "some", "every", "find", "findIndex", "reduce", "reduceRight"]);
 
-function filledImmediately(node: TSESTree.Node): boolean {
+function iteratedImmediately(node: TSESTree.Node): boolean {
   const parent = node.parent;
+  if (parent === undefined) {
+    return false;
+  }
+  if (parent.type === AST_NODE_TYPES.SpreadElement || (parent.type === AST_NODE_TYPES.ForOfStatement && parent.right === node)) {
+    return true;
+  }
   return (
-    parent?.type === AST_NODE_TYPES.MemberExpression &&
+    parent.type === AST_NODE_TYPES.MemberExpression &&
     parent.object === node &&
     !parent.computed &&
     parent.property.type === AST_NODE_TYPES.Identifier &&
-    FILLING_METHODS.has(parent.property.name) &&
+    SKIPPING_METHODS.has(parent.property.name) &&
     parent.parent.type === AST_NODE_TYPES.CallExpression
   );
 }
@@ -23,10 +29,10 @@ function filledImmediately(node: TSESTree.Node): boolean {
 export const noSparseArray: TSESLint.RuleModule<MessageId> = {
   meta: {
     type: "problem",
-    docs: { description: "Disallow creating arrays with empty slots that their type says hold elements", url: docsUrl("TR804") },
+    docs: { description: "Disallow iterating a new array of empty slots that its type says hold elements", url: docsUrl("TR804") },
     messages: {
       sparse:
-        "[TR804] `Array(length)` creates an array of empty slots, but its type says every element is a {{element}}. Use `Array.from({ length }, (_, index) => ...)` or call `.fill(...)` on it.",
+        "[TR804] `Array(length)` creates empty slots, so iterating it yields undefined or skips them, although its type says every element is a {{element}}. Use `Array.from({ length }, (_, index) => ...)` or call `.fill(...)` first.",
     },
     schema: [],
     defaultOptions: [],
@@ -46,7 +52,7 @@ export const noSparseArray: TSESLint.RuleModule<MessageId> = {
           node.arguments.length !== 1 ||
           argument === undefined ||
           argument.type === AST_NODE_TYPES.SpreadElement ||
-          filledImmediately(node)
+          !iteratedImmediately(node)
         ) {
           return;
         }

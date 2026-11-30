@@ -9,6 +9,7 @@ import { readTextFile } from "../../internal/fs.ts";
 import { DEFAULT_FILES, DEFAULT_TESTS, RELAXED_IN_TESTS, typerailRules } from "../../eslint/index.ts";
 import { compatiblePlugin } from "../../eslint/plugin.ts";
 import { asRecord, parseJsonc } from "../jsonc.ts";
+import { diagnosticKey, flagDiagnostics } from "./attribute.ts";
 import { classifyEslint, classifyTypeScript, UNPARSED_FILE, type Classification, type Priority } from "./classify.ts";
 
 export interface Finding {
@@ -137,7 +138,11 @@ function compilerOptions(parsed: ts.ParsedCommandLine, flags: ts.CompilerOptions
 const ASSET_IMPORT = /\.(?:css|scss|sass|less|styl|pcss|svg|png|jpe?g|gif|webp|avif|ico|bmp|woff2?|ttf|otf|eot)(?:\?.*)?'/u;
 const MISSING_SIDE_EFFECT_IMPORT = 2882;
 
-function diagnosticFinding(cwd: string, configPath: string, diagnostic: ts.Diagnostic): Finding | undefined {
+function withFlagCode(classification: Classification, flagCode: string | undefined): Classification {
+  return classification.code === undefined && flagCode !== undefined ? { ...classification, code: flagCode } : classification;
+}
+
+function diagnosticFinding(cwd: string, configPath: string, diagnostic: ts.Diagnostic, flagCode?: string): Finding | undefined {
   const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, " ");
   if (diagnostic.code === MISSING_SIDE_EFFECT_IMPORT && ASSET_IMPORT.test(message)) {
     return undefined;
@@ -157,7 +162,7 @@ function diagnosticFinding(cwd: string, configPath: string, diagnostic: ts.Diagn
   const file = relative(cwd, source.fileName);
   return finding(
     { source: "typescript", rule, file, line: position.line + 1, column: position.character + 1, message },
-    source.fileName.endsWith(".json") ? UNPARSED_FILE : classifyTypeScript(diagnostic.code),
+    source.fileName.endsWith(".json") ? UNPARSED_FILE : withFlagCode(classifyTypeScript(diagnostic.code), flagCode),
   );
 }
 
@@ -187,8 +192,17 @@ function collectTypeScript(cwd: string, configPath: string, flags: ts.CompilerOp
       }
     }
     const diagnostics = [...parsed.errors, ...program.getOptionsDiagnostics(), ...ts.getPreEmitDiagnostics(program)];
+    const { codes } = flagDiagnostics(diagnostics, parsed.options, flags, (overrides) =>
+      ts.getPreEmitDiagnostics(
+        ts.createProgram({ rootNames: parsed.fileNames, options: compilerOptions(parsed, overrides), projectReferences: [], oldProgram: program }),
+      ),
+    );
     for (const diagnostic of diagnostics) {
-      const found = diagnosticFinding(cwd, path, diagnostic);
+      const code = codes.get(diagnosticKey(diagnostic));
+      if (diagnostic.file !== undefined && !diagnostic.file.fileName.endsWith(".json") && code === undefined) {
+        continue;
+      }
+      const found = diagnosticFinding(cwd, path, diagnostic, code);
       if (found !== undefined) {
         findings.set(`${found.file}:${String(found.line)}:${String(found.column)}:${found.rule}`, found);
       }

@@ -6,6 +6,8 @@
 
 `typerail check` adds these flags to the project's own compiler options for its analysis. The project's `module`, `target`, `paths`, `lib` and `types` are kept. A flag the project turns off is still on for typerail.
 
+typerail reports only the compiler errors that its flags add to the project's own configuration. It compiles the project once more with the project's own options to tell them apart, and only when a flag is off in the project. Each added error carries the code of the flag that causes it. Errors that the project's own tsconfig reports are left to `tsc`, except errors in tsconfig files, which are reported as [TR001](gaps/TR001.md). In the text output, a flag with more than five errors is shown as one entry with the count and the first locations.
+
 | Flag | Code |
 |---|---|
 | `strict` | [TR601](gaps/TR601.md) |
@@ -38,7 +40,7 @@
 | `@typescript-eslint/no-misused-spread`, `typerail/no-structured-clone-instance` | [TR304](gaps/TR304.md) |
 | `@typescript-eslint/no-array-delete` | [TR305](gaps/TR305.md) |
 | `@typescript-eslint/no-unsafe-declaration-merging` | [TR306](gaps/TR306.md) |
-| `@typescript-eslint/use-unknown-in-catch-callback-variable` | [TR312](gaps/TR312.md) |
+| `typerail/no-typed-rejection-reason` | [TR312](gaps/TR312.md) |
 | `@typescript-eslint/unbound-method` | [TR403](gaps/TR403.md) |
 | `@typescript-eslint/switch-exhaustiveness-check` | [TR404](gaps/TR404.md) |
 | `@typescript-eslint/no-floating-promises` | [TR501](gaps/TR501.md) |
@@ -48,7 +50,6 @@
 | `@typescript-eslint/no-base-to-string` | [TR802](gaps/TR802.md) |
 | `typerail/no-undefined-json-stringify` | [TR803](gaps/TR803.md) |
 | `typerail/no-sparse-array` | [TR804](gaps/TR804.md) |
-| `typerail/no-reduce-without-initial-value` | [TR805](gaps/TR805.md) |
 
 The two rules marked with a typescript-eslint version are enabled only when the installed version has them.
 
