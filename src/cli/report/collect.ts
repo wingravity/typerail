@@ -9,6 +9,9 @@ import { readTextFile } from "../../internal/fs.ts";
 import { DEFAULT_FILES, DEFAULT_TESTS, RELAXED_IN_TESTS, typerailRules } from "../../eslint/index.ts";
 import { compatiblePlugin } from "../../eslint/plugin.ts";
 import { asRecord, parseJsonc } from "../jsonc.ts";
+import { gapByCode } from "../../gaps.ts";
+import { onePerAnySource } from "./any-sources.ts";
+import { diagnosticKey, flagDiagnostics } from "./attribute.ts";
 import { classifyEslint, classifyTypeScript, UNPARSED_FILE, type Classification, type Priority } from "./classify.ts";
 
 export interface Finding {
@@ -17,6 +20,8 @@ export interface Finding {
   readonly file: string;
   readonly line: number;
   readonly column: number;
+  readonly endLine?: number | undefined;
+  readonly endColumn?: number | undefined;
   readonly message: string;
   readonly test: boolean;
   readonly priority: Priority;
@@ -67,6 +72,7 @@ interface TypeScriptResult {
   readonly files: string[];
   readonly configs: string[];
   readonly browserFiles: Set<string>;
+  readonly ownErrors: number;
   readonly programs: Map<string, ts.Program>;
 }
 
@@ -137,7 +143,12 @@ function compilerOptions(parsed: ts.ParsedCommandLine, flags: ts.CompilerOptions
 const ASSET_IMPORT = /\.(?:css|scss|sass|less|styl|pcss|svg|png|jpe?g|gif|webp|avif|ico|bmp|woff2?|ttf|otf|eot)(?:\?.*)?'/u;
 const MISSING_SIDE_EFFECT_IMPORT = 2882;
 
-function diagnosticFinding(cwd: string, configPath: string, diagnostic: ts.Diagnostic): Finding | undefined {
+function withFlagCode(classification: Classification, flagCode: string | undefined): Classification {
+  const gap = classification.code === undefined && flagCode !== undefined ? gapByCode(flagCode) : undefined;
+  return gap === undefined ? classification : { ...classification, code: gap.code, priority: gap.priority };
+}
+
+function diagnosticFinding(cwd: string, configPath: string, diagnostic: ts.Diagnostic, flagCode?: string): Finding | undefined {
   const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, " ");
   if (diagnostic.code === MISSING_SIDE_EFFECT_IMPORT && ASSET_IMPORT.test(message)) {
     return undefined;
@@ -157,7 +168,7 @@ function diagnosticFinding(cwd: string, configPath: string, diagnostic: ts.Diagn
   const file = relative(cwd, source.fileName);
   return finding(
     { source: "typescript", rule, file, line: position.line + 1, column: position.character + 1, message },
-    source.fileName.endsWith(".json") ? UNPARSED_FILE : classifyTypeScript(diagnostic.code),
+    source.fileName.endsWith(".json") ? UNPARSED_FILE : withFlagCode(classifyTypeScript(diagnostic.code), flagCode),
   );
 }
 
@@ -171,6 +182,7 @@ function collectTypeScript(cwd: string, configPath: string, flags: ts.CompilerOp
     return err(`${name === "" ? configPath : name} and the projects it references include no files to check.`);
   }
   const findings = new Map<string, Finding>();
+  const ownErrors = new Set<string>();
   const files = new Set<string>();
   const browserFiles = new Set<string>();
   const programs = new Map<string, ts.Program>();
@@ -187,8 +199,20 @@ function collectTypeScript(cwd: string, configPath: string, flags: ts.CompilerOp
       }
     }
     const diagnostics = [...parsed.errors, ...program.getOptionsDiagnostics(), ...ts.getPreEmitDiagnostics(program)];
+    const { codes } = flagDiagnostics(diagnostics, parsed.options, flags, (overrides) =>
+      ts.getPreEmitDiagnostics(
+        ts.createProgram({ rootNames: parsed.fileNames, options: compilerOptions(parsed, overrides), projectReferences: [], oldProgram: program }),
+      ),
+    );
     for (const diagnostic of diagnostics) {
-      const found = diagnosticFinding(cwd, path, diagnostic);
+      const code = codes.get(diagnosticKey(diagnostic));
+      if (diagnostic.file !== undefined && !diagnostic.file.fileName.endsWith(".json") && code === undefined) {
+        if (diagnostic.category === ts.DiagnosticCategory.Error) {
+          ownErrors.add(diagnosticKey(diagnostic));
+        }
+        continue;
+      }
+      const found = diagnosticFinding(cwd, path, diagnostic, code);
       if (found !== undefined) {
         findings.set(`${found.file}:${String(found.line)}:${String(found.column)}:${found.rule}`, found);
       }
@@ -205,6 +229,7 @@ function collectTypeScript(cwd: string, configPath: string, flags: ts.CompilerOp
     configs: configs.value.map((config) => config.path),
     browserFiles,
     programs,
+    ownErrors: ownErrors.size,
   });
 }
 
@@ -255,7 +280,7 @@ async function collectEslint(cwd: string, configs: readonly string[], files: rea
     results.value.flatMap((result) =>
       result.messages.flatMap((message) => {
         const fatal = message.fatal === true;
-        if ((message.ruleId === null && !fatal) || message.messageId === "unsafeEnumAssertion") {
+        if (message.ruleId === null && !fatal) {
           return [];
         }
         return [
@@ -266,6 +291,8 @@ async function collectEslint(cwd: string, configs: readonly string[], files: rea
               file: relative(cwd, result.filePath),
               line: message.line,
               column: message.column,
+              endLine: message.endLine,
+              endColumn: message.endColumn,
               message: message.message,
             },
             message.ruleId === null ? UNPARSED_FILE : classifyEslint(message.ruleId),
@@ -377,6 +404,14 @@ function inBrowser(finding: Finding, browserFiles: ReadonlySet<string>): Finding
   };
 }
 
+function ownErrorsWarning(count: number): string[] {
+  if (count === 0) {
+    return [];
+  }
+  const errors = count === 1 ? "1 type error" : `${String(count)} type errors`;
+  return [`the project's own tsconfig reports ${errors}, which typerail leaves to tsc. Run \`tsc --noEmit\` to see them.`];
+}
+
 export async function buildReport(options: AnalyzeOptions): AsyncResult<Report, string> {
   const { cwd } = options;
   const dependencies = await dependencyCheck(cwd);
@@ -406,10 +441,10 @@ export async function buildReport(options: AnalyzeOptions): AsyncResult<Report, 
   return ok({
     generatedAt: new Date().toISOString(),
     project: cwd,
-    findings: [...typescript.value.findings, ...eslint.value]
+    findings: onePerAnySource([...typescript.value.findings, ...eslint.value], cwd, typescript.value.programs)
       .filter((found) => found.rule !== "@typescript-eslint/unbound-method" || !isBoundIntlMethod(found, cwd, typescript.value.programs))
       .map((found) => inBrowser(found, typescript.value.browserFiles))
       .sort(compareFindings),
-    warnings: dependencies.value,
+    warnings: [...dependencies.value, ...ownErrorsWarning(typescript.value.ownErrors)],
   });
 }

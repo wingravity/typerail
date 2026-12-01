@@ -26,6 +26,8 @@ A value is reachable through a reference whose type allows writes the original t
 | [TR103](TR103.md) | Method parameter bivariance | P1 | `typerail/no-method-bivariance` |
 | [TR104](TR104.md) | Tuple changed by an array method | P2 | `typerail/no-tuple-mutation` |
 | [TR105](TR105.md) | Shallow and aliased readonly | P3 | *not checked yet* |
+| [TR107](TR107.md) | Getter-only property used as writable | P2 | *not checked yet* |
+| [TR108](TR108.md) | Union key in a generic setter | P1 | *not checked yet* |
 
 ## Unchecked claims
 
@@ -33,7 +35,7 @@ The code tells the compiler a fact that nothing verifies.
 
 | Code | Gap | Priority | Checked by |
 |---|---|---|---|
-| [TR201](TR201.md) | Type assertion | P1 | `@typescript-eslint/consistent-type-assertions` |
+| [TR201](TR201.md) | Type assertion | P1 | `@typescript-eslint/no-unsafe-type-assertion` |
 | [TR202](TR202.md) | Explicit any | P1 | `@typescript-eslint/no-explicit-any` |
 | [TR203](TR203.md) | Compiler directive comment | P1 | `@typescript-eslint/ban-ts-comment` |
 | [TR204](TR204.md) | Non-null assertion | P2 | `@typescript-eslint/no-non-null-assertion` |
@@ -56,6 +58,11 @@ A value enters the program, or is copied, with a type that does not match it.
 | [TR305](TR305.md) | Deleted array element | P1 | `@typescript-eslint/no-array-delete` |
 | [TR306](TR306.md) | Class merged with an interface | P1 | `@typescript-eslint/no-unsafe-declaration-merging` |
 | [TR307](TR307.md) | const enum inlined from another package | P1 | *not checked yet* |
+| [TR308](TR308.md) | Optional property hidden by a wider type | P2 | *not checked yet* |
+| [TR309](TR309.md) | Spread overwritten by an undeclared property | P2 | *not checked yet* |
+| [TR310](TR310.md) | Object.values on an object type | P2 | *not checked yet* |
+| [TR311](TR311.md) | Property kept by a narrower type | P1 | *not checked yet* |
+| [TR312](TR312.md) | Promise rejection reason given a type | P2 | `typerail/no-typed-rejection-reason` |
 
 ## Control flow
 
@@ -67,6 +74,8 @@ The type is right at one point and wrong at the point of use.
 | [TR402](TR402.md) | Overridden method called from a base constructor | P2 | *not checked yet* |
 | [TR403](TR403.md) | Method called without its object | P2 | `@typescript-eslint/unbound-method` |
 | [TR404](TR404.md) | Switch that misses a union member | P1 | `@typescript-eslint/switch-exhaustiveness-check` |
+| [TR405](TR405.md) | in narrowing to the wrong union member | P2 | *not checked yet* |
+| [TR406](TR406.md) | Narrowing through an accessor | P2 | *not checked yet* |
 
 ## Promises
 
@@ -90,6 +99,28 @@ Checks that `strict` leaves out. `typerail check` always compiles with these fla
 | [TR605](TR605.md) | Switch case fallthrough | P1 | `noFallthroughCasesInSwitch` in `@wingravity/typerail/tsconfig.json` |
 | [TR606](TR606.md) | Missing side-effect import | P0 | `noUncheckedSideEffectImports` in `@wingravity/typerail/tsconfig.json` |
 | [TR607](TR607.md) | Import with the wrong letter case | P0 | `forceConsistentCasingInFileNames` in `@wingravity/typerail/tsconfig.json` |
+
+## Calls
+
+A function receives arguments that its declaration does not expect.
+
+| Code | Gap | Priority | Checked by |
+|---|---|---|---|
+| [TR701](TR701.md) | Callback reference given extra arguments | P1 | `typerail/no-callback-reference-extra-arguments` |
+| [TR702](TR702.md) | Fixed parameters behind a rest-parameter type | P1 | *not checked yet* |
+
+## Standard library
+
+The standard library's declarations are simpler than what the functions do at runtime.
+
+| Code | Gap | Priority | Checked by |
+|---|---|---|---|
+| [TR801](TR801.md) | Numbers sorted as strings | P1 | `@typescript-eslint/require-array-sort-compare` |
+| [TR802](TR802.md) | Object converted to a string | P1 | `@typescript-eslint/no-base-to-string` |
+| [TR803](TR803.md) | JSON.stringify that returns undefined | P2 | `typerail/no-undefined-json-stringify` |
+| [TR804](TR804.md) | Array of empty slots | P2 | `typerail/no-sparse-array` |
+| [TR805](TR805.md) | reduce without an initial value | P2 | *not checked yet* |
+| [TR806](TR806.md) | Prototype key read from a plain-object record | P1 | *not checked yet* |
 
 ## Priorities
 

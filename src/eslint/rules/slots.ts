@@ -71,15 +71,7 @@ export function wideningListeners(
     return false;
   };
 
-  const check = (slot: TSESTree.Expression | null | undefined): void => {
-    if (slot === null || slot === undefined || passedToLibrary(slot)) {
-      return;
-    }
-    const tsSlot = toTs(slot);
-    const contextual = ts.isExpression(tsSlot) ? checker.getContextualType(tsSlot) : undefined;
-    if (contextual === undefined) {
-      return;
-    }
+  const report = (slot: TSESTree.Expression, contextual: ts.Type): void => {
     const targets = contextual.isUnion() ? contextual.types : [contextual];
     const shared = sharedValues(slot);
     const fresh = shared.length === 0;
@@ -87,6 +79,17 @@ export function wideningListeners(
     for (const node of nodes) {
       const source = checker.getNonNullableType(checker.getTypeAtLocation(toTs(node)));
       onWidening({ node, source, targets, fresh });
+    }
+  };
+
+  const check = (slot: TSESTree.Expression | null | undefined): void => {
+    if (slot === null || slot === undefined || passedToLibrary(slot)) {
+      return;
+    }
+    const tsSlot = toTs(slot);
+    const contextual = ts.isExpression(tsSlot) ? checker.getContextualType(tsSlot) : undefined;
+    if (contextual !== undefined) {
+      report(slot, contextual);
     }
   };
 
@@ -122,6 +125,16 @@ export function wideningListeners(
         ) {
           check(value);
         }
+      }
+    },
+    "TSAsExpression, TSTypeAssertion"(node: TSESTree.TSAsExpression | TSESTree.TSTypeAssertion) {
+      const annotation = node.typeAnnotation;
+      const isConst =
+        annotation.type === AST_NODE_TYPES.TSTypeReference &&
+        annotation.typeName.type === AST_NODE_TYPES.Identifier &&
+        annotation.typeName.name === "const";
+      if (!isConst && !passedToLibrary(node)) {
+        report(node.expression, checker.getTypeAtLocation(toTs(annotation)));
       }
     },
     ArrayExpression(node) {

@@ -2,7 +2,7 @@ import { safeJsonStringify } from "../../internal/json.ts";
 import { err, ok, type Result } from "../../internal/result.ts";
 import { PRIORITY_DESCRIPTIONS, PRIORITY_TITLES, type Priority } from "./classify.ts";
 import type { Finding, Report } from "./collect.ts";
-import { docsUrl } from "../../gaps.ts";
+import { docsUrl, gapByCode } from "../../gaps.ts";
 
 const PRIORITIES: readonly Priority[] = [0, 1, 2, 3, 4];
 const TOP_FILES = 10;
@@ -152,8 +152,79 @@ function ownMessage(finding: Finding): string | undefined {
   return prefix !== undefined && finding.message.startsWith(prefix) ? finding.message.slice(prefix.length) : undefined;
 }
 
+const LISTED_PER_FLAG = 5;
+const LOCATIONS = 20;
+const MESSAGE_LENGTH = 160;
+
+export interface FlagGroup {
+  readonly code: string;
+  readonly flag: string;
+  readonly findings: readonly Finding[];
+}
+
+export type Entry = Finding | FlagGroup;
+
+function isGroup(entry: Entry) {
+  return "findings" in entry;
+}
+
+function flagOf(finding: Finding): string | undefined {
+  return finding.code === undefined ? undefined : gapByCode(finding.code)?.flag;
+}
+
+export function groupByFlag(findings: readonly Finding[]): Entry[] {
+  const byCode = countBy(
+    findings.filter((f) => flagOf(f) !== undefined),
+    (f) => f.code ?? "",
+  );
+  const entries: Entry[] = [];
+  const emitted = new Set<string>();
+  for (const finding of findings) {
+    const flag = flagOf(finding);
+    const group = finding.code === undefined ? undefined : byCode.get(finding.code);
+    if (flag === undefined || group === undefined || group.length <= LISTED_PER_FLAG) {
+      entries.push(finding);
+    } else if (!emitted.has(flag)) {
+      emitted.add(flag);
+      entries.push({ code: finding.code ?? "", flag, findings: group });
+    }
+  }
+  return entries;
+}
+
+export function representative(entry: Entry): Finding | undefined {
+  return isGroup(entry) ? [...entry.findings].sort((a, b) => a.priority - b.priority)[0] : entry;
+}
+
+function shortMessage(finding: Finding): string {
+  const text = oneLine(finding.message);
+  return text.length > MESSAGE_LENGTH ? `${text.slice(0, MESSAGE_LENGTH - 3)}...` : text;
+}
+
+function renderGroup(group: FlagGroup, index: number): string[] {
+  const first = representative(group);
+  const files = new Set(group.findings.map((f) => f.file)).size;
+  const listed = group.findings.slice(0, LOCATIONS);
+  const rest = group.findings.length - listed.length;
+  return [
+    `${String(index + 1)}. [P${String(first?.priority ?? 2)}] ${group.code} \`${group.flag}\` is off: ${String(group.findings.length)} places in ${String(files)} ${files === 1 ? "file" : "files"}`,
+    `   The project's tsconfig does not enable \`${group.flag}\`, so its own compiler accepts these.`,
+    ...listed.map((f) => `   - ${location(f)} ${shortMessage(f)}`),
+    ...(rest > 0 ? [`   - and ${String(rest)} more. Run with --format json to list all.`] : []),
+    `   Fix: ${gapByCode(group.code)?.fix ?? ""}`,
+    `   Docs: ${docsUrl(group.code)}`,
+  ];
+}
+
 export function renderFindings(findings: readonly Finding[]): string[] {
-  return findings.flatMap((f, index) => {
+  return renderEntries(findings);
+}
+
+export function renderEntries(entries: readonly Entry[]): string[] {
+  return entries.flatMap((f, index) => {
+    if (isGroup(f)) {
+      return renderGroup(f, index);
+    }
     const own = ownMessage(f);
     return [
       `${String(index + 1)}. [P${String(f.priority)}]${f.code === undefined ? "" : ` ${f.code}`} ${location(f)} ${f.rule}${f.test ? " (test)" : ""}`,

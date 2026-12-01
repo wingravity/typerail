@@ -16,7 +16,7 @@ export const DEFAULT_TESTS = ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "
 const NODE_TEST_FUNCTIONS = ["describe", "suite", "it", "test", "before", "after", "beforeEach", "afterEach"];
 
 export const ESCAPE_HATCH_RULES: FlatConfig.Rules = {
-  "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "never" }],
+  "@typescript-eslint/no-unsafe-type-assertion": "error",
   "@typescript-eslint/no-non-null-assertion": "error",
   "@typescript-eslint/no-explicit-any": "error",
   "@typescript-eslint/ban-ts-comment": [
@@ -75,10 +75,19 @@ export const RUNTIME_HOLE_RULES: FlatConfig.Rules = {
   "@typescript-eslint/no-array-delete": "error",
   "@typescript-eslint/no-unsafe-declaration-merging": "error",
   "typerail/no-structured-clone-instance": "error",
+  "typerail/no-typed-rejection-reason": "error",
+  "typerail/no-callback-reference-extra-arguments": "error",
+};
+
+export const STANDARD_LIBRARY_RULES: FlatConfig.Rules = {
+  "@typescript-eslint/require-array-sort-compare": ["error", { ignoreStringArrays: true }],
+  "@typescript-eslint/no-base-to-string": "error",
+  "typerail/no-undefined-json-stringify": "error",
+  "typerail/no-sparse-array": "error",
 };
 
 export const RELAXED_IN_TESTS = [
-  "@typescript-eslint/consistent-type-assertions",
+  "@typescript-eslint/no-unsafe-type-assertion",
   "@typescript-eslint/no-non-null-assertion",
   "typerail/no-definite-assignment",
   "typerail/no-type-predicate",
@@ -93,6 +102,7 @@ export function typerailRules(): FlatConfig.Rules {
     ...UNSAFE_ANY_RULES,
     ...VARIANCE_RULES,
     ...RUNTIME_HOLE_RULES,
+    ...STANDARD_LIBRARY_RULES,
     ...availableNewerRules(),
   };
 }

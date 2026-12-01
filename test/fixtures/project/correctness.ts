@@ -28,6 +28,10 @@ export function widened(dogs: Dog[]): Animal[] {
   return animals;
 }
 
+export function cast(dogs: Dog[]): Animal[] {
+  return dogs as Animal[]; // @expect typerail/no-mutable-array-widening
+}
+
 export function copied(dogs: Dog[]): readonly Animal[] {
   return dogs;
 }

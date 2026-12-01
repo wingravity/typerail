@@ -1,15 +1,20 @@
 import { after, describe, it } from "node:test";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { RuleTester } from "@typescript-eslint/rule-tester";
+import { noCallbackReferenceExtraArguments } from "../src/eslint/rules/no-callback-reference-extra-arguments.ts";
 import { noDefiniteAssignment } from "../src/eslint/rules/no-definite-assignment.ts";
 import { noMethodBivariance } from "../src/eslint/rules/no-method-bivariance.ts";
 import { noMutableArrayWidening } from "../src/eslint/rules/no-mutable-array-widening.ts";
 import { noMutablePropertyWidening } from "../src/eslint/rules/no-mutable-property-widening.ts";
 import { noOverloadSignature } from "../src/eslint/rules/no-overload-signature.ts";
 import { noReturnTypeArgument } from "../src/eslint/rules/no-return-type-argument.ts";
+import { noSparseArray } from "../src/eslint/rules/no-sparse-array.ts";
 import { noStructuredCloneInstance } from "../src/eslint/rules/no-structured-clone-instance.ts";
 import { noTupleMutation } from "../src/eslint/rules/no-tuple-mutation.ts";
 import { noTypePredicate } from "../src/eslint/rules/no-type-predicate.ts";
+import { noTypedRejectionReason } from "../src/eslint/rules/no-typed-rejection-reason.ts";
+import { noUndefinedJsonStringify } from "../src/eslint/rules/no-undefined-json-stringify.ts";
 
 RuleTester.afterAll = after;
 RuleTester.describe = (text, method) => {
@@ -22,9 +27,21 @@ RuleTester.itOnly = (text, method) => {
   void it.only(text, method);
 };
 
+const fixtures = resolve(import.meta.dirname, "fixtures/rules");
+const fakePackage = resolve(fixtures, "node_modules/fake-orm");
+mkdirSync(fakePackage, { recursive: true });
+writeFileSync(resolve(fakePackage, "package.json"), JSON.stringify({ name: "fake-orm", version: "1.0.0", types: "index.d.ts" }));
+writeFileSync(
+  resolve(fakePackage, "index.d.ts"),
+  [
+    "export declare function Column(): (value: undefined, context: ClassFieldDecoratorContext) => void;",
+    "export declare function names(list: { name: string }[]): string[];",
+  ].join("\n"),
+);
+
 const typed = new RuleTester({
   languageOptions: {
-    parserOptions: { project: "./tsconfig.json", tsconfigRootDir: resolve(import.meta.dirname, "fixtures/rules") },
+    parserOptions: { project: "./tsconfig.json", tsconfigRootDir: fixtures },
   },
 });
 
@@ -56,9 +73,12 @@ typed.run("no-mutable-array-widening", noMutableArrayWidening, {
     `${animals} export const d = first(dogs);`,
     `${animals} export const names: string[] = dogs.map((d) => d.name);`,
     `${animals} export const anything: unknown[] = dogs;`,
+    `${animals} export const cast = dogs as readonly Animal[];`,
+    `import { names } from "fake-orm"; ${animals} export const listed = names(dogs as { name: string }[]);`,
     `type Seconds = number & { readonly __brand: "Seconds" }; declare const rows: { seconds: Seconds }[]; export const plain: { seconds: number }[] = rows;`,
   ],
   invalid: [
+    { code: `${animals} export const cast = dogs as Animal[];`, errors: [{ messageId: "widened" }] },
     { code: `${animals} export const a: Animal[] = dogs;`, errors: [{ messageId: "widened" }] },
     { code: `${animals} let a: Animal[] = []; a = dogs; export { a };`, errors: [{ messageId: "widened" }] },
     { code: `${animals} addAnimal(dogs);`, errors: [{ messageId: "widened" }] },
@@ -164,9 +184,17 @@ typed.run("no-tuple-mutation", noTupleMutation, {
 });
 
 typed.run("no-definite-assignment", noDefiniteAssignment, {
-  valid: [`export class A { value: number | undefined; }`, `export class A { value = 1; }`],
+  valid: [
+    `export class A { value: number | undefined; }`,
+    `export class A { value = 1; }`,
+    `import { Column } from "fake-orm"; export class A { @Column() value!: number; }`,
+  ],
   invalid: [
     { code: `export class A { value!: number; }`, errors: [{ messageId: "definite" }] },
+    {
+      code: `function Column(): (value: undefined, context: ClassFieldDecoratorContext) => void { return () => undefined; } export class A { @Column() value!: number; }`,
+      errors: [{ messageId: "definite" }],
+    },
     { code: `let value!: number; export { value };`, errors: [{ messageId: "definite" }] },
   ],
 });
@@ -257,3 +285,72 @@ typed.run("no-structured-clone-instance", noStructuredCloneInstance, {
     { code: `class Session { get id(): number { return 1; } } declare const s: Session; export const copy = globalThis.structuredClone(s);`, errors: [{ messageId: "instance" }] },
   ],
 });
+
+
+typed.run("no-callback-reference-extra-arguments", noCallbackReferenceExtraArguments, {
+  valid: [
+    `export const numbers = ["1", "2"].map(Number);`,
+    `export const flags = [0, 1].filter(Boolean);`,
+    `export const parsed = ["1", "2"].map((value) => parseInt(value, 10));`,
+    `function double(value: number): number { return value * 2; } export const doubled = [1, 2].map(double);`,
+    `function log(...values: unknown[]): void { void values; } [1, 2].forEach(log);`,
+    `function pad(text: string, width = 4): string { return text.padStart(width); } export const padded = pad("7");`,
+    `declare function run(callback: (value: number) => number): void; function round(value: number, digits = 0): number { return value + digits; } run(round);`,
+    `declare function trace<F extends (...args: never[]) => unknown>(fn: F): F; function present(value: number, options?: number): number { return value + (options ?? 0); } export const traced = trace(present);`,
+    `declare function apply(command: (state: number, dispatch?: number) => boolean): void; function split(state: number, dispatch?: number): boolean { return state === dispatch; } apply(split);`,
+    `declare function hook(callback: (instance: number, options: number) => void): void; function invalidate(instance: number, options?: number): void { void instance; void options; } hook(invalidate);`,
+  ],
+  invalid: [
+    { code: `export const numbers = ["1", "2"].map(parseInt);`, errors: [{ messageId: "extra" }] },
+    { code: `function round(value: number, digits = 0): number { return value + digits; } export const rounded = [1.5].map(round);`, errors: [{ messageId: "extra" }] },
+    { code: `const format = { pad(text: string, width?: number): string { return text.padStart(width ?? 4); } }; export const padded = ["7"].map(format.pad);`, errors: [{ messageId: "extra" }] },
+  ],
+});
+
+typed.run("no-undefined-json-stringify", noUndefinedJsonStringify, {
+  valid: [
+    `export const text = JSON.stringify({ a: 1 }).length;`,
+    `declare const value: unknown; export const text = JSON.stringify(value).length;`,
+    `declare const value: string | undefined; export const label = \`key:\${JSON.stringify(value)}\`;`,
+    `declare const value: string | undefined; console.log(JSON.stringify(value));`,
+    `declare const value: string | undefined; export const text = JSON.stringify(value);`,
+    `declare const value: string | undefined; export const size = JSON.stringify(value)?.length;`,
+    `declare const value: string | undefined; declare function save(text: string | undefined): void; save(JSON.stringify(value));`,
+  ],
+  invalid: [
+    { code: `declare const value: string | undefined; export const size = JSON.stringify(value).length;`, errors: [{ messageId: "undefined" }] },
+    { code: `declare const handler: () => void; declare function hash(text: string): string; export const digest = hash(JSON.stringify(handler));`, errors: [{ messageId: "undefined" }] },
+    { code: `declare const key: symbol; export function serialize(): string { return JSON.stringify(key); }`, errors: [{ messageId: "undefined" }] },
+  ],
+});
+
+typed.run("no-sparse-array", noSparseArray, {
+  valid: [
+    `export const zeros = new Array<number>(3).fill(0);`,
+    `export const indexes = [...Array(3).keys()];`,
+    `export const list = Array.from({ length: 3 }, (_, index) => index);`,
+    `export const pair = new Array<string>("a", "b").map((s) => s);`,
+    `export const slots = new Array<string>(3);`,
+    `declare const size: number; const copy = new Array<number>(size); for (let i = 0; i < size; i++) copy[i] = i; export { copy };`,
+  ],
+  invalid: [
+    { code: `declare const size: number; export const slots = Array<number>(size).map((_, index) => index);`, errors: [{ messageId: "sparse" }] },
+    { code: `export function initials(): string { let out = ""; for (const name of new Array<string>(2)) out += name.charAt(0); return out; }`, errors: [{ messageId: "sparse" }] },
+    { code: `export const copy = [...new Array<string>(2)];`, errors: [{ messageId: "sparse" }] },
+  ],
+});
+
+typed.run("no-typed-rejection-reason", noTypedRejectionReason, {
+  valid: [
+    `declare const task: Promise<string>; export const a = task.catch((error: unknown) => String(error));`,
+    `declare const task: Promise<string>; export const a = task.catch(() => "");`,
+    `declare const task: Promise<string>; export const a = task.then((value: string) => value);`,
+    `declare const task: Promise<string>; export const a = task.then((value) => value, (error: unknown) => String(error));`,
+    `declare const parser: { catch(handler: (error: Error) => void): void }; parser.catch((error: Error) => { void error; });`,
+  ],
+  invalid: [
+    { code: `declare const task: Promise<string>; export const a = task.catch((error: Error) => error.message);`, errors: [{ messageId: "typed" }] },
+    { code: `declare const task: Promise<string>; export const a = task.then((value) => value, (error: Error) => error.message);`, errors: [{ messageId: "typed" }] },
+  ],
+});
+

@@ -6,6 +6,8 @@
 
 `typerail check` adds these flags to the project's own compiler options for its analysis. The project's `module`, `target`, `paths`, `lib` and `types` are kept. A flag the project turns off is still on for typerail.
 
+typerail reports only the compiler errors that its flags add to the project's own configuration. It compiles the project once more with the project's own options to tell them apart, and only when a flag is off in the project. Each added error carries the code of the flag that causes it. Errors that the project's own tsconfig reports are left to `tsc`, except errors in tsconfig files, which are reported as [TR001](gaps/TR001.md). When there are such errors, `typerail check` prints a warning with their number, so a project that does not run `tsc` in CI still learns about them. In the text output, a flag with more than five errors is shown as one entry with the count and up to 20 locations. Each added error has the priority of the flag's gap, so errors from `exactOptionalPropertyTypes` are P3.
+
 | Flag | Code |
 |---|---|
 | `strict` | [TR601](gaps/TR601.md) |
@@ -24,7 +26,7 @@
 | `typerail/no-mutable-property-widening` | [TR102](gaps/TR102.md) |
 | `typerail/no-method-bivariance` | [TR103](gaps/TR103.md) |
 | `typerail/no-tuple-mutation` | [TR104](gaps/TR104.md) |
-| `@typescript-eslint/consistent-type-assertions` | [TR201](gaps/TR201.md) |
+| `@typescript-eslint/no-unsafe-type-assertion` | [TR201](gaps/TR201.md) |
 | `@typescript-eslint/no-explicit-any` | [TR202](gaps/TR202.md) |
 | `@typescript-eslint/ban-ts-comment` | [TR203](gaps/TR203.md) |
 | `@typescript-eslint/no-non-null-assertion` | [TR204](gaps/TR204.md) |
@@ -38,10 +40,16 @@
 | `@typescript-eslint/no-misused-spread`, `typerail/no-structured-clone-instance` | [TR304](gaps/TR304.md) |
 | `@typescript-eslint/no-array-delete` | [TR305](gaps/TR305.md) |
 | `@typescript-eslint/no-unsafe-declaration-merging` | [TR306](gaps/TR306.md) |
+| `typerail/no-typed-rejection-reason` | [TR312](gaps/TR312.md) |
 | `@typescript-eslint/unbound-method` | [TR403](gaps/TR403.md) |
 | `@typescript-eslint/switch-exhaustiveness-check` | [TR404](gaps/TR404.md) |
 | `@typescript-eslint/no-floating-promises` | [TR501](gaps/TR501.md) |
 | `@typescript-eslint/no-misused-promises`, except in JSX attributes | [TR502](gaps/TR502.md) |
+| `typerail/no-callback-reference-extra-arguments` | [TR701](gaps/TR701.md) |
+| `@typescript-eslint/require-array-sort-compare`, except on string arrays | [TR801](gaps/TR801.md) |
+| `@typescript-eslint/no-base-to-string` | [TR802](gaps/TR802.md) |
+| `typerail/no-undefined-json-stringify` | [TR803](gaps/TR803.md) |
+| `typerail/no-sparse-array` | [TR804](gaps/TR804.md) |
 
 The two rules marked with a typescript-eslint version are enabled only when the installed version has them.
 

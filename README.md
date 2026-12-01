@@ -29,7 +29,7 @@ typerail does not check style. Throwing or returning errors, loop forms, equalit
 
 ## Gap codes
 
-Every gap has a code, such as TR101 for mutable array covariance, and a page that explains it: an example, why TypeScript allows it, how typerail detects it and how to fix it. [The catalog](docs/gaps/README.md) lists 36 codes, including gaps typerail documents but cannot check yet.
+Every gap has a code, such as TR101 for mutable array covariance, and a page that explains it: an example, why TypeScript allows it, how typerail detects it and how to fix it. [The catalog](docs/gaps/README.md) lists 53 codes, including gaps typerail documents but cannot check yet.
 
 Each example is a test. The test suite compiles every example with TypeScript and runs it, so the catalog stays true: when a TypeScript release fixes a gap, the test names the code.
 
@@ -63,7 +63,7 @@ npx typerail check --format json
 npx typerail check --update-baseline    # record current findings, see below
 ```
 
-The project's own compiler options are kept, such as `module`, `target`, `paths` and `lib`. typerail adds `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and the other flags in [the catalog](docs/gaps/README.md#compiler-flags) on top, for its own analysis only.
+The project's own compiler options are kept, such as `module`, `target`, `paths` and `lib`. typerail adds `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and the other flags in [the catalog](docs/gaps/README.md#compiler-flags) on top, for its own analysis only. typerail complements the project's own compiler: it reports only the compiler errors that these flags add, each with the code of the flag that causes it, and leaves errors the project's own tsconfig already reports to `tsc`. It prints a warning with the number of those errors, so a project that does not run `tsc` in CI still learns about them. When a flag adds more than five errors, the output shows them as one entry with the count and up to 20 locations; `--format json` and the baseline keep every location.
 
 ### Existing codebases
 
