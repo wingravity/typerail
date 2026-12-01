@@ -49,3 +49,33 @@ export function countSecond(line: string): void {
   const columns = line.split(",");
   counts[columns[1].split(" ")[0]] = 1; // @expect TS2532 TS2538
 }
+
+export function firstWord(text: string): string {
+  return text.split(" ")[0].trim(); // @expect TS2532
+}
+
+export function firstCharacter(text: string): string {
+  return text.split("")[0].trim(); // @expect TS2532
+}
+
+export function domain(email: string): string {
+  const [user] = email.split("@");
+  return user.toLowerCase(); // @expect TS18048
+}
+
+export function totalLength(words: readonly string[]): number {
+  let total = 0;
+  for (let i = 0; i < words.length; i++) {
+    total += words[i].length; // @expect TS2532
+  }
+  return total;
+}
+
+export function drainedLength(words: string[]): number {
+  let total = 0;
+  for (let i = 0; i < words.length; i++) {
+    words.pop();
+    total += words[i].length; // @expect TS2532
+  }
+  return total;
+}

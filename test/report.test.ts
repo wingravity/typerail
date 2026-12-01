@@ -108,6 +108,15 @@ describe("buildReport", () => {
     );
   });
 
+  it("leaves out index accesses whose element is known to exist", async () => {
+    const weakened = await report("tsconfig.weak.json");
+    const lines = weakened.findings.filter((f) => f.source === "typescript" && f.file === "compiler.ts" && f.line > 50).map((f) => [f.line, f.code]);
+    assert.deepEqual(lines, [
+      [58, "TR602"],
+      [78, "TR602"],
+    ]);
+  });
+
   it("reports nothing for style choices such as throw, loops and loose equality", () => {
     assert.deepEqual(full.findings.filter((f) => f.file === "style.ts" || f.file === "clean.ts"), []);
   });

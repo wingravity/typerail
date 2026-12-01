@@ -12,6 +12,7 @@ import { asRecord, parseJsonc } from "../jsonc.ts";
 import { gapByCode } from "../../gaps.ts";
 import { onePerAnySource } from "./any-sources.ts";
 import { diagnosticKey, flagDiagnostics } from "./attribute.ts";
+import { isKnownIndexAccess } from "./index-access.ts";
 import { classifyEslint, classifyTypeScript, UNPARSED_FILE, type Classification, type Priority } from "./classify.ts";
 
 export interface Finding {
@@ -210,6 +211,9 @@ function collectTypeScript(cwd: string, configPath: string, flags: ts.CompilerOp
         if (diagnostic.category === ts.DiagnosticCategory.Error) {
           ownErrors.add(diagnosticKey(diagnostic));
         }
+        continue;
+      }
+      if (code === "TR602" && isKnownIndexAccess(diagnostic, program)) {
         continue;
       }
       const found = diagnosticFinding(cwd, path, diagnostic, code);
