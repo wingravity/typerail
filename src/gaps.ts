@@ -511,6 +511,15 @@ export const GAPS: readonly Gap[] = [
     rules: [],
     proof: "wrong-value",
   },
+  {
+    code: "TR807",
+    title: "undefined or null converted to text",
+    priority: 1,
+    why: "A template literal or string concatenation accepts values of any type, so a value that can be undefined or null becomes the text `undefined` or `null`.",
+    fix: "Handle undefined and null before building the string, for example with a check or `?? \"\"`.",
+    rules: ["typerail/no-nullish-to-string"],
+    proof: "wrong-value",
+  },
 ];
 
 const BY_CODE = new Map(GAPS.map((gap) => [gap.code, gap]));

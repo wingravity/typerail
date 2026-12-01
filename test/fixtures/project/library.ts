@@ -25,3 +25,6 @@ export const zeros = new Array<number>(3).fill(0);
 
 export const best = (scores: number[]): number => scores.reduce((a, b) => Math.max(a, b));
 export const total = (scores: number[]): number => scores.reduce((a, b) => a + b, 0);
+
+export const shareLink = (domain: string | undefined, id: string): string => `${domain}/share/${id}`; // @expect typerail/no-nullish-to-string
+export const relativeLink = (domain: string | undefined, id: string): string => `${domain ?? ""}/share/${id}`;

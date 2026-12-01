@@ -84,6 +84,7 @@ export const STANDARD_LIBRARY_RULES: FlatConfig.Rules = {
   "@typescript-eslint/no-base-to-string": "error",
   "typerail/no-undefined-json-stringify": "error",
   "typerail/no-sparse-array": "error",
+  "typerail/no-nullish-to-string": "error",
 };
 
 export const RELAXED_IN_TESTS = [

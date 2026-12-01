@@ -121,6 +121,7 @@ The standard library's declarations are simpler than what the functions do at ru
 | [TR804](TR804.md) | Array of empty slots | P2 | `typerail/no-sparse-array` |
 | [TR805](TR805.md) | reduce without an initial value | P2 | *not checked yet* |
 | [TR806](TR806.md) | Prototype key read from a plain-object record | P1 | *not checked yet* |
+| [TR807](TR807.md) | undefined or null converted to text | P1 | `typerail/no-nullish-to-string` |
 
 ## Priorities
 

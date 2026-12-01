@@ -50,6 +50,7 @@ typerail reports only the compiler errors that its flags add to the project's ow
 | `@typescript-eslint/no-base-to-string` | [TR802](gaps/TR802.md) |
 | `typerail/no-undefined-json-stringify` | [TR803](gaps/TR803.md) |
 | `typerail/no-sparse-array` | [TR804](gaps/TR804.md) |
+| `typerail/no-nullish-to-string`, except in `console` calls | [TR807](gaps/TR807.md) |
 
 The two rules marked with a typescript-eslint version are enabled only when the installed version has them.
 

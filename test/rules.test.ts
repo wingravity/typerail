@@ -7,6 +7,7 @@ import { noDefiniteAssignment } from "../src/eslint/rules/no-definite-assignment
 import { noMethodBivariance } from "../src/eslint/rules/no-method-bivariance.ts";
 import { noMutableArrayWidening } from "../src/eslint/rules/no-mutable-array-widening.ts";
 import { noMutablePropertyWidening } from "../src/eslint/rules/no-mutable-property-widening.ts";
+import { noNullishToString } from "../src/eslint/rules/no-nullish-to-string.ts";
 import { noOverloadSignature } from "../src/eslint/rules/no-overload-signature.ts";
 import { noReturnTypeArgument } from "../src/eslint/rules/no-return-type-argument.ts";
 import { noSparseArray } from "../src/eslint/rules/no-sparse-array.ts";
@@ -321,6 +322,32 @@ typed.run("no-undefined-json-stringify", noUndefinedJsonStringify, {
     { code: `declare const value: string | undefined; export const size = JSON.stringify(value).length;`, errors: [{ messageId: "undefined" }] },
     { code: `declare const handler: () => void; declare function hash(text: string): string; export const digest = hash(JSON.stringify(handler));`, errors: [{ messageId: "undefined" }] },
     { code: `declare const key: symbol; export function serialize(): string { return JSON.stringify(key); }`, errors: [{ messageId: "undefined" }] },
+  ],
+});
+
+typed.run("no-nullish-to-string", noNullishToString, {
+  valid: [
+    `declare const name: string; export const text = \`hi \${name}\`;`,
+    `declare const name: string | undefined; export const text = \`hi \${name ?? ""}\`;`,
+    `declare const value: unknown; export const text = \`value: \${value}\`;`,
+    `declare const count: number | undefined; console.log(\`count: \${count}\`);`,
+    `declare const count: number | undefined; console.error("count: " + count + "!");`,
+    `declare const words: string[]; export const text = \`first: \${words[0]}\`;`,
+    `declare const line: string; let out = ""; for (let i = 0; i < line.length; i++) { const ch = line[i]; out += ch; } export { out };`,
+    `declare const draft: { id?: number }; const isNew = draft.id === undefined; export const action = isNew ? "/new" : \`/edit/\${draft.id}\`;`,
+    `declare const line: { scope: "person" | "company"; staffName: string | null }; export function label(): string { if (line.scope === "person") return \`\${line.staffName}, anywhere\`; return "everyone"; }`,
+    `declare function sql(strings: TemplateStringsArray, ...values: unknown[]): { text: string }; declare const id: number | undefined; export const query = sql\`select \${id}\`;`,
+    `declare function t(strings: TemplateStringsArray, ...values: (string | undefined)[]): string; declare const name: string | undefined; export const text = t\`hi \${name}\`;`,
+    `declare const a: number | undefined; declare const b: number; export const sum = (a ?? 0) + b;`,
+  ],
+  invalid: [
+    { code: `declare const name: string | undefined; export const text = \`hi \${name}\`;`, errors: [{ messageId: "nullish", data: { part: "undefined" } }] },
+    { code: `declare const name: string | null; export const text = "hi " + name;`, errors: [{ messageId: "nullish", data: { part: "null" } }] },
+    { code: `declare const env: { [key: string]: string | undefined }; export const link = \`\${env.DOMAIN}/share\`;`, errors: [{ messageId: "nullish" }] },
+    { code: `declare const user: { profile?: { name: string } }; export const label = \`\${user.profile?.name}\`;`, errors: [{ messageId: "nullish" }] },
+    { code: `declare function html(strings: TemplateStringsArray, ...values: unknown[]): string; declare const href: string | undefined; export const link = html\`<a href="\${href}">\`;`, errors: [{ messageId: "nullish" }] },
+    { code: `declare const suffix: string | undefined; let text = "a"; text += suffix; export { text };`, errors: [{ messageId: "nullish" }] },
+    { code: `declare const match: RegExpMatchArray | null; export const key = \`file#\${match?.[0]}\`;`, errors: [{ messageId: "nullish" }] },
   ],
 });
 

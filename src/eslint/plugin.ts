@@ -4,6 +4,7 @@ import { noDefiniteAssignment } from "./rules/no-definite-assignment.ts";
 import { noMethodBivariance } from "./rules/no-method-bivariance.ts";
 import { noMutableArrayWidening } from "./rules/no-mutable-array-widening.ts";
 import { noMutablePropertyWidening } from "./rules/no-mutable-property-widening.ts";
+import { noNullishToString } from "./rules/no-nullish-to-string.ts";
 import { noOverloadSignature } from "./rules/no-overload-signature.ts";
 import { noReturnTypeArgument } from "./rules/no-return-type-argument.ts";
 import { noSparseArray } from "./rules/no-sparse-array.ts";
@@ -28,6 +29,7 @@ export const plugin = {
     "no-callback-reference-extra-arguments": noCallbackReferenceExtraArguments,
     "no-undefined-json-stringify": noUndefinedJsonStringify,
     "no-sparse-array": noSparseArray,
+    "no-nullish-to-string": noNullishToString,
     "no-typed-rejection-reason": noTypedRejectionReason,
   },
 };
