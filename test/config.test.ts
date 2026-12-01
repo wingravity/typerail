@@ -1,13 +1,13 @@
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { ESLint, type Linter } from "eslint";
 import ts from "typescript";
 import { typerail } from "../src/eslint/index.ts";
 
 const fixtureDir = resolve(import.meta.dirname, "fixtures/project");
-const fixtureFiles = readdirSync(fixtureDir).filter((name) => name.endsWith(".ts"));
+const fixtureFiles = readdirSync(fixtureDir, { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".ts"));
 
 function expectedFindings(file: string): string[] {
   const lines = readFileSync(join(fixtureDir, file), "utf8").split("\n");
@@ -35,7 +35,7 @@ function compilerFindings(): Map<string, string[]> {
       continue;
     }
     const { line } = file.getLineAndCharacterOfPosition(diagnostic.start);
-    const name = basename(file.fileName);
+    const name = relative(fixtureDir, file.fileName);
     findings.set(name, [...(findings.get(name) ?? []), `${String(line + 1)} TS${String(diagnostic.code)}`]);
   }
   return findings;
@@ -50,7 +50,7 @@ async function lintFindings(): Promise<Map<string, string[]>> {
   const results = await eslint.lintFiles(fixtureFiles);
   return new Map(
     results.map((result) => [
-      basename(result.filePath),
+      relative(fixtureDir, result.filePath),
       result.messages.map((m) => `${String(m.line)} ${m.ruleId ?? (m.fatal === true ? "fatal" : "inline-config")}`),
     ]),
   );

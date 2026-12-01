@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { safeJsonStringify } from "../internal/json.ts";
 import { applyBaseline, BASELINE_FILE, readBaseline, writeBaseline } from "./baseline.ts";
+import { styleFor } from "../internal/style.ts";
 import { buildReport } from "./report/collect.ts";
 import { countsByPriority, findingsCount, groupByFlag, renderEntries, representative } from "./report/render.ts";
 
@@ -82,8 +83,10 @@ export async function runCheck(args: readonly string[]): Promise<number> {
   } else {
     const entries = groupByFlag(result.fresh);
     const shown = entries.flatMap((entry) => representative(entry) ?? []);
-    console.log(`typerail check: ${findingsCount(entries.length)} (${countsByPriority(shown)}).${inBaseline}\n`);
-    console.log(renderEntries(entries).join("\n"));
+    const style = styleFor(process.stdout);
+    const total = style.paint("strong", findingsCount(entries.length));
+    console.log(`typerail check: ${total} (${countsByPriority(shown, style)}).${inBaseline}\n`);
+    console.log(renderEntries(entries, style).join("\n"));
   }
   if (result.fixed > 0) {
     console.log(

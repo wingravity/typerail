@@ -11,7 +11,7 @@ export interface TyperailOptions {
 }
 
 export const DEFAULT_FILES = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"];
-export const DEFAULT_TESTS = ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx", "**/__tests__/**"];
+export const DEFAULT_TESTS = ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx", "**/__tests__/**", "**/test/**", "**/tests/**"];
 
 const NODE_TEST_FUNCTIONS = ["describe", "suite", "it", "test", "before", "after", "beforeEach", "afterEach"];
 

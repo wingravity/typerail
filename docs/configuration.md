@@ -57,7 +57,7 @@ The two rules marked with a typescript-eslint version are enabled only when the 
 
 ## Tests
 
-In files matching the `tests` option, these rules are off, because mocks and fixtures often need them: type assertions, non-null assertions, definite assignment assertions, type predicates, return-only type arguments and the `no-unsafe-*` rules. The variance rules and the promise rules stay on: an assertion that is not awaited passes silently.
+Test files are files named `*.test.ts`, `*.test.tsx`, `*.spec.ts` or `*.spec.tsx`, and all files in a `__tests__`, `test` or `tests` folder. `typerail check` and `typerail report` match these patterns relative to the project folder; in the preset, the `tests` option replaces them. In test files, these rules are off, because mocks and fixtures often need them: type assertions, non-null assertions, definite assignment assertions, type predicates, return-only type arguments and the `no-unsafe-*` rules. The variance rules and the promise rules stay on: an assertion that is not awaited passes silently.
 
 ## Editor integration
 
@@ -88,7 +88,7 @@ With the preset, `// eslint-disable` comments for typerail's rules have no effec
 ```js
 typerail({
   tsconfigRootDir: import.meta.dirname,
-  tests: ["**/*.test.ts", "**/*.spec.ts", "**/__tests__/**"],
+  tests: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx", "**/__tests__/**", "**/test/**", "**/tests/**"],
   files: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
   allowInlineDisable: false,
 });

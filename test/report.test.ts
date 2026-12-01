@@ -90,6 +90,24 @@ describe("buildReport", () => {
     assert.ok(loose.findings.filter((f) => f.source === "typescript").every((f) => f.code !== undefined));
   });
 
+  it("attributes errors that exactOptionalPropertyTypes causes to TR603, also when the message does not name the flag", async () => {
+    const weakened = await report("tsconfig.weak.json");
+    const at = (line: number) => weakened.findings.filter((f) => f.file === "compiler.ts" && f.line === line);
+    assert.deepEqual(
+      [39, 45].map((line) => at(line).map((f) => [f.rule, f.code, f.priority])),
+      [[["TS2322", "TR603", 3]], [["TS2345", "TR603", 3]]],
+    );
+  });
+
+  it("reports one finding per position and gap", async () => {
+    const weakened = await report("tsconfig.weak.json");
+    const line = weakened.findings.filter((f) => f.file === "compiler.ts" && f.line === 50);
+    assert.deepEqual(
+      line.map((f) => [f.code, f.column]),
+      [["TR602", 10]],
+    );
+  });
+
   it("reports nothing for style choices such as throw, loops and loose equality", () => {
     assert.deepEqual(full.findings.filter((f) => f.file === "style.ts" || f.file === "clean.ts"), []);
   });
@@ -97,6 +115,12 @@ describe("buildReport", () => {
   it("marks test files and sorts production first, then by priority", () => {
     const spec = full.findings.filter((f) => f.file === "relaxed.spec.ts");
     assert.ok(spec.length > 0 && spec.every((f) => f.test));
+    const helpers = full.findings.filter((f) => f.file === "test/helpers.ts");
+    assert.deepEqual(
+      helpers.map((f) => [f.rule, f.test]),
+      [["@typescript-eslint/no-floating-promises", true]],
+    );
+    assert.ok(full.findings.some((f) => f.file === "lying.ts" && f.rule === "@typescript-eslint/no-unsafe-type-assertion" && !f.test));
     const firstTest = full.findings.findIndex((f) => f.test);
     assert.ok(full.findings.slice(firstTest).every((f) => f.test));
     const production = full.findings.slice(0, firstTest).map((f) => f.priority);

@@ -14,7 +14,7 @@
     "url": "https://github.com/wingravity/typerail/issues"
   },
   "engines": {
-    "node": ">=20.3"
+    "node": ">=22.13"
   },
   "bin": {
     "typerail": "dist/cli/main.js"

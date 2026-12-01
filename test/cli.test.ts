@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import { AGENTS_END, AGENTS_START, applyInit, PACKAGE_NAME, planInit, SCRIPT, SCRIPT_NAME, type InitReport } from "../src/cli/init.ts";
 import { parseJsonc } from "../src/cli/jsonc.ts";
 import { applyBaseline, BASELINE_FILE, countFindings } from "../src/cli/baseline.ts";
@@ -235,6 +236,21 @@ describe("typerail binary", () => {
     const fixed = spawnSync(process.execPath, [main, "check"], { cwd: dir, encoding: "utf8" });
     assert.equal(fixed.status, 0, fixed.stdout);
     assert.ok(fixed.stdout.includes("is fixed"), fixed.stdout);
+  });
+
+  it("colors check output only when Node allows colors on standard output", async () => {
+    await write("tsconfig.json", `{ "compilerOptions": { "strict": true, "target": "ES2022", "module": "NodeNext", "types": [] }, "include": ["*.ts"] }`);
+    await write("index.ts", "export const loose = (value: unknown): string => value as string;\n");
+    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== "FORCE_COLOR" && name !== "NO_COLOR"));
+    const piped = spawnSync(process.execPath, [main, "check"], { cwd: dir, encoding: "utf8", env });
+    const forced = spawnSync(process.execPath, [main, "check"], { cwd: dir, encoding: "utf8", env: { ...env, FORCE_COLOR: "1" } });
+    assert.ok(!piped.stdout.includes("\u001b["), piped.stdout);
+    assert.ok(piped.stdout.includes("(P0 0, P1 1, P2 0, P3 0, P4 0)"), piped.stdout);
+    assert.ok(piped.stdout.includes("1. [P1] TR201 index.ts:1:50"), piped.stdout);
+    assert.ok(forced.stdout.includes("\u001b["), forced.stdout);
+    const stripped = stripVTControlCharacters(forced.stdout);
+    assert.ok(stripped.includes("( P0  0   P1  1   P2  0   P3  0   P4  0)"), stripped);
+    assert.ok(stripped.includes("1.  P1  TR201 index.ts:1:50"), stripped);
   });
 
   it("follows project references from a solution-style tsconfig", async () => {

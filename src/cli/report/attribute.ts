@@ -43,11 +43,13 @@ export interface FlagDiagnostics {
   readonly codes: ReadonlyMap<string, string>;
 }
 
-function attribute(
-  added: readonly ts.Diagnostic[],
-  gaps: ReadonlySet<string>,
-  withoutIndexAccess: ReadonlySet<string> | undefined,
-): Map<string, string> {
+interface Isolated {
+  readonly withoutIndexAccess: ReadonlySet<string> | undefined;
+  readonly withoutExactOptional: ReadonlySet<string> | undefined;
+}
+
+function attribute(added: readonly ts.Diagnostic[], gaps: ReadonlySet<string>, isolated: Isolated): Map<string, string> {
+  const { withoutIndexAccess, withoutExactOptional } = isolated;
   const [only] = gaps;
   if (gaps.size === 1 && only !== undefined) {
     return new Map(added.map((diagnostic) => [diagnosticKey(diagnostic), only]));
@@ -57,9 +59,8 @@ function attribute(
   const codes = new Map<string, string>();
   for (const diagnostic of added) {
     const key = diagnosticKey(diagnostic);
-    const message = typeof diagnostic.messageText === "string" ? diagnostic.messageText : diagnostic.messageText.messageText;
     const fromIndexAccess = withoutIndexAccess === undefined ? indexAccess && !strict : !withoutIndexAccess.has(key);
-    if (gaps.has("TR603") && message.includes("exactOptionalPropertyTypes")) {
+    if (withoutExactOptional !== undefined && !withoutExactOptional.has(key)) {
       codes.set(key, "TR603");
     } else if (diagnostic.code === UNKNOWN_VALUE && gaps.has("TR604")) {
       codes.set(key, "TR604");
@@ -96,5 +97,9 @@ export function flagDiagnostics(
     gaps.has("TR601") && gaps.has("TR602")
       ? keys(check({ ...flags, noUncheckedIndexedAccess: effective(project, "noUncheckedIndexedAccess") === true }))
       : undefined;
-  return { gaps, codes: attribute(added, gaps, withoutIndexAccess) };
+  const withoutExactOptional =
+    gaps.has("TR603") && gaps.size > 1
+      ? keys(check({ ...flags, exactOptionalPropertyTypes: effective(project, "exactOptionalPropertyTypes") === true }))
+      : undefined;
+  return { gaps, codes: attribute(added, gaps, { withoutIndexAccess, withoutExactOptional }) };
 }

@@ -52,7 +52,7 @@ npm run typerail
 
 ## Check
 
-`typerail check` type-checks the project with typerail's compiler flags and runs typerail's rules on the files the project's tsconfig includes, following `references` in solution-style tsconfigs such as Vite's. It exits with code 1 when there are findings, so it works as a CI step.
+`typerail check` type-checks the project with typerail's compiler flags and runs typerail's rules on the files the project's tsconfig includes, following `references` in solution-style tsconfigs such as Vite's. It exits with code 1 when there are findings, so it works as a CI step. In a terminal, the text output is colored; set `NO_COLOR=1` to turn colors off or `FORCE_COLOR=1` to keep them when the output is piped.
 
 Type information comes from the project's dependencies, so install them first. typerail stops with a message when none are installed, and warns when some are missing.
 
@@ -136,7 +136,7 @@ To block merging on findings, mark the job as required in the branch protection 
 
 ## Requirements
 
-Node 20.3 or later and a `tsconfig.json`. typerail brings ESLint, typescript-eslint and TypeScript as dependencies, and npm reuses the project's own copies when their versions fit: TypeScript 5.8 to 6.0, ESLint 9.35 or later, typescript-eslint 8.30 or later.
+Node 22.13 or later and a `tsconfig.json`. typerail brings ESLint, typescript-eslint and TypeScript as dependencies, and npm reuses the project's own copies when their versions fit: TypeScript 5.8 to 6.0, ESLint 9.35 or later, typescript-eslint 8.30 or later.
 
 ## Reference
 

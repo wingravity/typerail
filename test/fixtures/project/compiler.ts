@@ -33,3 +33,19 @@ export function caught(run: () => void): string {
 }
 
 import "./missing-polyfill.ts"; // @expect TS2882
+
+declare const maybeName: string | undefined;
+const unnamed = [1].map(() => ({ name: maybeName }));
+export const named: Options[] = unnamed; // @expect TS2322
+
+export function choose(select: (names: string[]) => Options): string | undefined {
+  return select([]).name;
+}
+const findName = (names: string[]) => ({ name: names.find((name) => name === maybeName) });
+export const chosen = choose(findName); // @expect TS2345
+
+const counts: Record<string, number> = {};
+export function countSecond(line: string): void {
+  const columns = line.split(",");
+  counts[columns[1].split(" ")[0]] = 1; // @expect TS2532 TS2538
+}

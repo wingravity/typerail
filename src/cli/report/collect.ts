@@ -42,7 +42,7 @@ export interface AnalyzeOptions {
   readonly tsconfig?: string | undefined;
 }
 
-const TEST_FILE = /(?:\.(?:test|spec)\.[cm]?tsx?$)|(?:(?:^|\/)__tests__\/)/u;
+const TEST_FILE = /(?:\.(?:test|spec)\.[cm]?tsx?$)|(?:(?:^|\/)(?:__tests__|tests?)\/)/u;
 const LINTED_SOURCE = /(?<!\.d)\.[cm]?tsx?$/u;
 
 export function isTestFile(file: string): boolean {
@@ -233,7 +233,7 @@ function collectTypeScript(cwd: string, configPath: string, flags: ts.CompilerOp
   });
 }
 
-function cliConfig(configs: readonly string[]): Linter.Config[] {
+function cliConfig(cwd: string, configs: readonly string[]): Linter.Config[] {
   return [
     { linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "off" } },
     {
@@ -245,7 +245,7 @@ function cliConfig(configs: readonly string[]): Linter.Config[] {
       plugins: { "@typescript-eslint": tseslint.plugin, typerail: compatiblePlugin },
       rules: typerailRules(),
     },
-    { files: [...DEFAULT_TESTS], rules: Object.fromEntries(RELAXED_IN_TESTS.map((rule) => [rule, "off"])) },
+    { basePath: cwd, files: [...DEFAULT_TESTS], rules: Object.fromEntries(RELAXED_IN_TESTS.map((rule) => [rule, "off"])) },
   ];
 }
 
@@ -259,7 +259,7 @@ async function collectEslint(cwd: string, configs: readonly string[], files: rea
         // The project folder may hold ESLint files that must not affect typerail; the files are passed as absolute paths.
         cwd: parse(cwd).root,
         overrideConfigFile: true,
-        overrideConfig: cliConfig(configs),
+        overrideConfig: cliConfig(cwd, configs),
         ignore: false,
         warnIgnored: false,
       }),
@@ -391,6 +391,18 @@ function isBoundIntlMethod(finding: Finding, cwd: string, programs: ReadonlyMap<
   );
 }
 
+function onePerPosition(findings: readonly Finding[]): Finding[] {
+  const kept = new Map<string, Finding>();
+  for (const found of findings) {
+    const key = `${found.file}:${String(found.line)}:${String(found.column)}:${found.code ?? found.rule}`;
+    const previous = kept.get(key);
+    if (previous === undefined || found.priority < previous.priority) {
+      kept.set(key, found);
+    }
+  }
+  return [...kept.values()];
+}
+
 const PROCESS_CRASHES = new Set(["TR501", "TR502"]);
 
 function inBrowser(finding: Finding, browserFiles: ReadonlySet<string>): Finding {
@@ -441,7 +453,7 @@ export async function buildReport(options: AnalyzeOptions): AsyncResult<Report, 
   return ok({
     generatedAt: new Date().toISOString(),
     project: cwd,
-    findings: onePerAnySource([...typescript.value.findings, ...eslint.value], cwd, typescript.value.programs)
+    findings: onePerPosition(onePerAnySource([...typescript.value.findings, ...eslint.value], cwd, typescript.value.programs))
       .filter((found) => found.rule !== "@typescript-eslint/unbound-method" || !isBoundIntlMethod(found, cwd, typescript.value.programs))
       .map((found) => inBrowser(found, typescript.value.browserFiles))
       .sort(compareFindings),
