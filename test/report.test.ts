@@ -92,7 +92,7 @@ describe("buildReport", () => {
 
   it("attributes errors that exactOptionalPropertyTypes causes to TR603, also when the message does not name the flag", async () => {
     const weakened = await report("tsconfig.weak.json");
-    const at = (line: number) => weakened.findings.filter((f) => f.file === "compiler.ts" && f.line === line);
+    const at = (line: number) => weakened.findings.filter((f) => f.source === "typescript" && f.file === "compiler.ts" && f.line === line);
     assert.deepEqual(
       [39, 45].map((line) => at(line).map((f) => [f.rule, f.code, f.priority])),
       [[["TS2322", "TR603", 3]], [["TS2345", "TR603", 3]]],
@@ -101,7 +101,7 @@ describe("buildReport", () => {
 
   it("reports one finding per position and gap", async () => {
     const weakened = await report("tsconfig.weak.json");
-    const line = weakened.findings.filter((f) => f.file === "compiler.ts" && f.line === 50);
+    const line = weakened.findings.filter((f) => f.source === "typescript" && f.file === "compiler.ts" && f.line === 50);
     assert.deepEqual(
       line.map((f) => [f.code, f.column]),
       [["TR602", 10]],
