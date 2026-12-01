@@ -1,4 +1,5 @@
 import { after, describe, it } from "node:test";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { RuleTester } from "@typescript-eslint/rule-tester";
 import { noCallbackReferenceExtraArguments } from "../src/eslint/rules/no-callback-reference-extra-arguments.ts";
@@ -26,9 +27,21 @@ RuleTester.itOnly = (text, method) => {
   void it.only(text, method);
 };
 
+const fixtures = resolve(import.meta.dirname, "fixtures/rules");
+const fakePackage = resolve(fixtures, "node_modules/fake-orm");
+mkdirSync(fakePackage, { recursive: true });
+writeFileSync(resolve(fakePackage, "package.json"), JSON.stringify({ name: "fake-orm", version: "1.0.0", types: "index.d.ts" }));
+writeFileSync(
+  resolve(fakePackage, "index.d.ts"),
+  [
+    "export declare function Column(): (value: undefined, context: ClassFieldDecoratorContext) => void;",
+    "export declare function names(list: { name: string }[]): string[];",
+  ].join("\n"),
+);
+
 const typed = new RuleTester({
   languageOptions: {
-    parserOptions: { project: "./tsconfig.json", tsconfigRootDir: resolve(import.meta.dirname, "fixtures/rules") },
+    parserOptions: { project: "./tsconfig.json", tsconfigRootDir: fixtures },
   },
 });
 
