@@ -13,6 +13,7 @@ import { gapByCode } from "../../gaps.ts";
 import { onePerAnySource } from "./any-sources.ts";
 import { diagnosticKey, flagDiagnostics } from "./attribute.ts";
 import { isKnownIndexAccess } from "./index-access.ts";
+import { isHarmless } from "./harmless.ts";
 import { classifyEslint, classifyTypeScript, UNPARSED_FILE, type Classification, type Priority } from "./classify.ts";
 
 export interface Finding {
@@ -363,38 +364,6 @@ async function dependencyCheck(cwd: string): AsyncResult<string[], string> {
   return ok([`${String(missing.length)} declared dependencies are not installed (${listed}). Findings that depend on their types may be wrong.`]);
 }
 
-const BOUND_INTL_METHODS: Readonly<Record<string, string>> = { DateTimeFormat: "format", NumberFormat: "format", Collator: "compare" };
-
-function findPropertyAccess(node: ts.Node, position: number): ts.PropertyAccessExpression | undefined {
-  if (position < node.getFullStart() || position >= node.getEnd()) {
-    return undefined;
-  }
-  if (ts.isPropertyAccessExpression(node) && node.getStart() === position) {
-    return node;
-  }
-  return ts.forEachChild(node, (child) => findPropertyAccess(child, position));
-}
-
-function isBoundIntlMethod(finding: Finding, cwd: string, programs: ReadonlyMap<string, ts.Program>): boolean {
-  const program = programs.get(finding.file);
-  const source = program?.getSourceFile(resolve(cwd, finding.file));
-  if (program === undefined || source === undefined) {
-    return false;
-  }
-  const position = source.getPositionOfLineAndCharacter(finding.line - 1, finding.column - 1);
-  const access = findPropertyAccess(source, position);
-  if (access === undefined) {
-    return false;
-  }
-  const symbol = program.getTypeChecker().getTypeAtLocation(access.expression).getSymbol();
-  const declarations = symbol?.getDeclarations() ?? [];
-  return (
-    symbol !== undefined &&
-    BOUND_INTL_METHODS[symbol.getName()] === access.name.text &&
-    declarations.some((declaration) => program.isSourceFileDefaultLibrary(declaration.getSourceFile()))
-  );
-}
-
 function onePerPosition(findings: readonly Finding[]): Finding[] {
   const kept = new Map<string, Finding>();
   for (const found of findings) {
@@ -458,7 +427,7 @@ export async function buildReport(options: AnalyzeOptions): AsyncResult<Report, 
     generatedAt: new Date().toISOString(),
     project: cwd,
     findings: onePerPosition(onePerAnySource([...typescript.value.findings, ...eslint.value], cwd, typescript.value.programs))
-      .filter((found) => found.rule !== "@typescript-eslint/unbound-method" || !isBoundIntlMethod(found, cwd, typescript.value.programs))
+      .filter((found) => !isHarmless(found, cwd, typescript.value.programs))
       .map((found) => inBrowser(found, typescript.value.browserFiles))
       .sort(compareFindings),
     warnings: [...dependencies.value, ...ownErrorsWarning(typescript.value.ownErrors)],

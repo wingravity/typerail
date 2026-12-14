@@ -323,6 +323,62 @@ describe("typerail binary", () => {
     assert.ok(run.stdout.includes("TR403 index.ts:8:"), run.stdout);
   });
 
+  it("does not report a detached method that is only called with call, apply or bind", async () => {
+    await write("tsconfig.json", `{ "compilerOptions": { "strict": true, "target": "ES2022", "module": "NodeNext", "types": [] }, "include": ["*.ts"] }`);
+    await write(
+      "index.ts",
+      [
+        "const objectToString = Object.prototype.toString;",
+        "const hasOwn = Object.prototype.hasOwnProperty;",
+        "const toFixed = Number.prototype.toFixed;",
+        "export const isError = (value: unknown): boolean => objectToString.call(value) === '[object Error]';",
+        "export const has = (value: object, key: string): boolean => hasOwn.apply(value, [key]);",
+        "export const fixed = (value: number): string => toFixed.bind(value)(2);",
+        "const valueOf = Object.prototype.valueOf;",
+        "export const unbound = valueOf();",
+        "export const toLocale = Object.prototype.toLocaleString;",
+        "",
+      ].join("\n"),
+    );
+    const run = spawnSync(process.execPath, [main, "check"], { cwd: dir, encoding: "utf8" });
+    for (const line of [1, 2, 3]) {
+      assert.ok(!run.stdout.includes(`index.ts:${String(line)}:`), run.stdout);
+    }
+    assert.ok(run.stdout.includes("TR403 index.ts:7:"), run.stdout);
+    assert.ok(run.stdout.includes("TR403 index.ts:9:"), run.stdout);
+  });
+
+  it("does not report spreading an instance of a class whose prototype has no members", async () => {
+    await write("tsconfig.json", `{ "compilerOptions": { "strict": true, "target": "ES2022", "module": "NodeNext", "types": [] }, "include": ["*.ts"] }`);
+    await write(
+      "index.ts",
+      [
+        "class Point {",
+        "  x = 0;",
+        "  readonly label = 'point';",
+        "  static origin(): Point { return new Point(); }",
+        "}",
+        "class Counter { count = 0; increment(): void { this.count += 1; } }",
+        "class Sized { width = 0; get area(): number { return this.width ** 2; } }",
+        "class Named extends Counter { name = ''; }",
+        "declare const point: Point | null;",
+        "declare const either: Point | Counter;",
+        "export const a = { ...point, x: 1 };",
+        "export const b = { ...new Counter() };",
+        "export const c = { ...new Sized() };",
+        "export const d = { ...new Named() };",
+        "export const e = { ...either };",
+        "export const f = { ...new Date() };",
+        "",
+      ].join("\n"),
+    );
+    const run = spawnSync(process.execPath, [main, "check"], { cwd: dir, encoding: "utf8" });
+    assert.ok(!run.stdout.includes("index.ts:11:"), run.stdout);
+    for (const line of [12, 13, 14, 15, 16]) {
+      assert.ok(run.stdout.includes(`TR304 index.ts:${String(line)}:`), run.stdout);
+    }
+  });
+
   it("leaves asset imports to the bundler and reports an enum assertion once", async () => {
     await write("tsconfig.json", `{ "compilerOptions": { "strict": true, "noUncheckedSideEffectImports": false, "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler", "types": [] }, "include": ["*.ts"] }`);
     await write("styles.css", "body { margin: 0; }\n");
